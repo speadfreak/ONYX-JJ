@@ -324,15 +324,94 @@ html.lenis body {
   animation: jj-shimmer-x 3.5s linear infinite;
 }
 
+/* ── THE ONYX PORTAL — hero atmosphere (v5 upgrade) ─────────────────── */
+/* Champagne-gold light sweep for the JAMES reveal */
+@keyframes jj-sweep-bg {
+  0% { background-position: 200% 0; }
+  100% { background-position: -200% 0; }
+}
+.gold-sweep {
+  background: linear-gradient(
+    105deg,
+    #e9cb86 0%,
+    #d4a857 38%,
+    #a67f35 55%,
+    #d4a857 78%,
+    #e9cb86 100%
+  );
+  background-size: 220% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: jj-sweep-bg 7s linear infinite;
+}
+
+/* Cinematic smoke — deep charcoal veils, gold-kissed, extremely slow */
+.jj-smoke-blob {
+  position: absolute;
+  border-radius: 9999px;
+  filter: blur(64px);
+  will-change: transform;
+}
+.jj-smoke-a {
+  background: radial-gradient(closest-side, rgba(26, 20, 12, 0.85), rgba(26, 20, 12, 0) 72%);
+  animation: jj-smoke-a 38s ease-in-out infinite alternate;
+}
+.jj-smoke-b {
+  background: radial-gradient(closest-side, rgba(16, 14, 10, 0.9), rgba(16, 14, 10, 0) 72%);
+  animation: jj-smoke-b 46s ease-in-out infinite alternate;
+}
+.jj-smoke-c {
+  background: radial-gradient(closest-side, rgba(32, 25, 14, 0.55), rgba(32, 25, 14, 0) 74%);
+  animation: jj-smoke-c 54s ease-in-out infinite alternate;
+}
+@keyframes jj-smoke-a {
+  0% { transform: translate3d(0, 0, 0) scale(1); }
+  100% { transform: translate3d(-7%, 11%, 0) scale(1.18); }
+}
+@keyframes jj-smoke-b {
+  0% { transform: translate3d(0, 0, 0) scale(1.05); }
+  100% { transform: translate3d(6%, -9%, 0) scale(0.92); }
+}
+@keyframes jj-smoke-c {
+  0% { transform: translate3d(0, 0, 0) scale(0.95); }
+  100% { transform: translate3d(9%, 7%, 0) scale(1.12); }
+}
+
+/* Scroll cue — a gold particle of light descending the line */
+@keyframes jj-scroll-dot {
+  0% { transform: translateY(-6px); opacity: 0; }
+  18% { opacity: 1; }
+  82% { opacity: 1; }
+  100% { transform: translateY(46px); opacity: 0; }
+}
+.jj-scroll-dot {
+  animation: jj-scroll-dot 2.4s cubic-bezier(0.45, 0, 0.35, 1) infinite;
+}
+
+/* Portrait sheen — a slow diagonal reflection across the 2D portal */
+@keyframes jj-sheen {
+  0% { transform: translateX(-130%) rotate(16deg); }
+  55%, 100% { transform: translateX(130%) rotate(16deg); }
+}
+.jj-sheen {
+  background: linear-gradient(90deg, transparent, rgba(255, 240, 214, 0.15), transparent);
+  animation: jj-sheen 6.5s ease-in-out infinite;
+}
+
 /* ── Reduced motion: strip all ambient/decorative animation ──────────── */
 @media (prefers-reduced-motion: reduce) {
   .jj-grain,
   .jj-mesh-blob,
+  .jj-smoke-blob,
+  .jj-sheen,
+  .gold-sweep,
   .animate-float-y,
   .animate-spin-slower,
   .animate-pulse-soft,
   .eq-bar,
   .particle,
+  .jj-scroll-dot,
   .shimmer-line,
   .jj-line-draw line {
     animation: none !important;

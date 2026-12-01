@@ -1,18 +1,12 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import Image from "next/image";
 import Link from "next/link";
+import { ArrowRight } from "lucide-react";
 import { useCallback, useRef, useState } from "react";
-import {
-  motion,
-  useAnimationControls,
-  useMotionValue,
-  useSpring,
-  useTransform,
-} from "framer-motion";
+import { motion, useMotionValue, useSpring } from "framer-motion";
 import { TextSwap } from "@/components/home/text-swap";
-import { Tilt } from "@/components/motion/tilt";
+import { PortalFallback } from "@/components/home/portal-fallback";
 import { GemReward, playGemChime } from "@/components/easter-egg/gem-reward";
 import { GEM_FACTS } from "@/lib/data/gem-facts";
 import { useExperience } from "@/lib/store/experience";
@@ -24,12 +18,36 @@ import {
 } from "@/lib/hooks";
 import type { HomeContentData } from "@/lib/content";
 
-/* Client-only WebGL scene — never touches the server bundle. */
-const GemScene = dynamic(() => import("@/components/three/gem-scene"), {
-  ssr: false,
-});
+/* Client-only WebGL portal — never touches the server bundle. */
+const OnyxPortalScene = dynamic(
+  () => import("@/components/three/onyx-portal-scene"),
+  { ssr: false }
+);
 
 const EASE = [0.22, 1, 0.36, 1] as const;
+
+/* Intro timeline (seconds) — mirrors the WebGL scene's own choreography. */
+const T = {
+  eyebrow: 1.7,
+  joseph: 2.0,
+  james: 2.3,
+  title: 2.7,
+  body: 3.0,
+  cue: 3.4,
+};
+
+/* Deterministic golden motes (SSR-safe — no Math.random at render). */
+const MOTES = [
+  { left: "6%", top: "26%", dx: "26px", dy: "-170px", dur: "17s", delay: "1s", op: 0.4 },
+  { left: "13%", top: "58%", dx: "-20px", dy: "-150px", dur: "21s", delay: "4s", op: 0.3 },
+  { left: "22%", top: "80%", dx: "18px", dy: "-140px", dur: "19s", delay: "7s", op: 0.35 },
+  { left: "33%", top: "18%", dx: "-14px", dy: "-120px", dur: "23s", delay: "2.5s", op: 0.28 },
+  { left: "44%", top: "66%", dx: "22px", dy: "-160px", dur: "18s", delay: "9s", op: 0.3 },
+  { left: "58%", top: "12%", dx: "-18px", dy: "-130px", dur: "20s", delay: "5.5s", op: 0.26 },
+  { left: "70%", top: "74%", dx: "16px", dy: "-150px", dur: "22s", delay: "3s", op: 0.3 },
+  { left: "86%", top: "40%", dx: "-12px", dy: "-125px", dur: "16s", delay: "8s", op: 0.24 },
+  { left: "92%", top: "10%", dx: "14px", dy: "-110px", dur: "19s", delay: "6s", op: 0.2 },
+] as const;
 
 export interface HeroProps {
   content: Pick<
@@ -49,78 +67,32 @@ export interface HeroProps {
     videoEnabled: boolean;
     videoSrc: string;
     poster: string;
-    /** true once JJ uploads his own hero poster — it must then actually
-     * display instead of being covered by the bundled placeholder loop */
     posterIsCustom?: boolean;
   };
   profileImage: string;
   live: { status: boolean; url: string };
 }
 
-/**
- * Faceted SVG gem — the CSS fallback used wherever the real WebGL gem
- * can't run (mobile, reduced-motion, low-end devices).
- *
- * It is ALSO the easter-egg tap target on those devices: a real interactive
- * control (role=button) that fires the same reward handler as the 3D gem,
- * with a quick brightness/glow flash instead of the 3D fracture.
- */
-function GemFallback({ className = "", onInspect }: { className?: string; onInspect?: () => void }) {
-  const reduce = usePrefersReducedMotion();
-  const flash = useAnimationControls();
-
-  const inspect = () => {
-    if (!reduce) {
-      void flash.start({
-        filter: [
-          "brightness(1)",
-          "brightness(2.2) drop-shadow(0 0 24px rgba(212,168,87,0.85))",
-          "brightness(1)",
-        ],
-        transition: { duration: 0.5, ease: "easeOut" },
-      });
-    }
-    onInspect?.();
-  };
-
+/* ── magnetic pull wrapper for the CTAs ─────────────────────────────── */
+function Magnetic({ children }: { children: React.ReactNode }) {
+  const mx = useMotionValue(0);
+  const my = useMotionValue(0);
+  const x = useSpring(mx, { stiffness: 160, damping: 14, mass: 0.4 });
+  const y = useSpring(my, { stiffness: 160, damping: 14, mass: 0.4 });
   return (
     <motion.div
-      role="button"
-      tabIndex={0}
-      aria-label="A mysterious obsidian gem — press to inspect"
-      onClick={inspect}
-      onKeyDown={(e) => {
-        if (e.key === "Enter" || e.key === " ") {
-          e.preventDefault();
-          inspect();
-        }
+      style={{ x, y }}
+      onMouseMove={(e) => {
+        const r = e.currentTarget.getBoundingClientRect();
+        mx.set((e.clientX - (r.left + r.width / 2)) * 0.22);
+        my.set((e.clientY - (r.top + r.height / 2)) * 0.28);
       }}
-      animate={flash}
-      data-cursor="hover"
-      className={`relative flex h-full w-full cursor-pointer items-center justify-center rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold/70 focus-visible:ring-offset-4 focus-visible:ring-offset-onyx-950 ${className}`}
+      onMouseLeave={() => {
+        mx.set(0);
+        my.set(0);
+      }}
     >
-      {/* gold radial glow */}
-      <div aria-hidden className="absolute inset-[-18%] rounded-full bg-[radial-gradient(circle,rgba(212,168,87,0.16),transparent_62%)]" />
-      <svg
-        aria-hidden
-        viewBox="0 0 200 200"
-        fill="none"
-        className="relative h-full w-full animate-spin-slower drop-shadow-[0_0_16px_rgba(212,168,87,0.35)]"
-        style={{ animationDuration: "24s" }} /* VERY slow — 24s per turn */
-      >
-        <path
-          d="M100 16 L178 88 L100 184 L22 88 Z"
-          stroke="#D4A857"
-          strokeWidth="1.6"
-          fill="rgba(212,168,87,0.05)"
-        />
-        <path
-          d="M22 88 H178 M100 16 L64 88 L100 184 M100 16 L136 88 L100 184 M100 16 V184"
-          stroke="#D4A857"
-          strokeOpacity="0.5"
-          strokeWidth="1"
-        />
-      </svg>
+      {children}
     </motion.div>
   );
 }
@@ -131,88 +103,87 @@ export function Hero({ content, media, profileImage, live }: HeroProps) {
   const lowEnd = useIsLowEnd();
   const mounted = useMounted();
 
-  /* The real 3D gem only for capable desktops; everyone else gets the SVG. */
-  const showGem = mounted && !isMobile && !reduce && !lowEnd;
+  /* The intro choreography only runs once the visitor has entered through
+     the preloader gate — otherwise it would play behind the overlay. */
+  const entered = useExperience((s) => s.entered);
+  const on = reduce ? 0 : 1;
 
-  /* Section-level pointer → soft spring tilt on the gem container. */
-  const sectionRef = useRef<HTMLElement>(null);
-  const mx = useMotionValue(0);
-  const my = useMotionValue(0);
-  const gemRotateY = useSpring(useTransform(mx, [-0.5, 0.5], [-4, 4]), {
-    stiffness: 60,
-    damping: 18,
-  });
-  const gemRotateX = useSpring(useTransform(my, [-0.5, 0.5], [4, -4]), {
-    stiffness: 60,
-    damping: 18,
-  });
+  /* Full WebGL portal only for capable desktops; everyone else gets the
+     engineered 2D portal. */
+  const showPortal3D = mounted && !isMobile && !reduce && !lowEnd;
 
-  /* Video plays only when enabled AND (a custom video exists OR no custom
-     poster was uploaded). Rationale: if JJ sets a custom poster with no
-     custom loop, the poster is the art he chose — the bundled placeholder
-     loop must not cover it (that was the "hero poster never appears" bug:
-     desktop played the placeholder forever and the uploaded poster 404'd). */
-  const showVideo =
-    media.videoEnabled && !isMobile && !reduce && (media.videoSrc ? true : !media.posterIsCustom);
+  /* Video plays only when JJ explicitly enabled it AND uploaded a custom
+     loop. The bundled placeholder loop is retired — the obsidian universe
+     is the hero's atmosphere now. A custom poster (no video) still shows,
+     dimmed, as an atmospheric layer. */
+  const showVideo = Boolean(media.videoEnabled && media.videoSrc);
 
-  /* ── Easter egg: shared reward handler (3D gem + SVG fallbacks) ─────
-     Fires the WebAudio chime (mute-aware), flips the accent to the secret
-     "prism", unlocks the session flag, counts the find in /api/track and
-     advances the rotating fact. Sound is created lazily INSIDE this user
-     gesture, so there is no autoplay concern. */
+  /* ── Easter egg: portal click → reward (chime, prism accent, facts) ── */
   const [rewardOpen, setRewardOpen] = useState(false);
-  const [factIndex, setFactIndex] = useState(-1); // first click → fact 0
+  const [factIndex, setFactIndex] = useState(-1);
   const [justUnlocked, setJustUnlocked] = useState(false);
 
-  const handleGemFound = useCallback(() => {
+  const handlePortalFound = useCallback(() => {
     const exp = useExperience.getState();
     playGemChime(exp.muted);
-
-    // The reward IS the prism accent — always apply it; the panel footer
-    // only shouts about it on the find that actually changed the accent.
     setJustUnlocked(exp.accent !== "prism");
     exp.unlockGem();
     exp.setAccent("prism");
-
-    // Fire-and-forget analytics (never blocks, never throws)
     void fetch("/api/track", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ type: "gem" }),
       keepalive: true,
     }).catch(() => {});
-
     setFactIndex((i) => (i + 1) % GEM_FACTS.length);
     setRewardOpen(true);
   }, []);
 
   const closeReward = useCallback(() => setRewardOpen(false), []);
-
   const currentFact = GEM_FACTS[factIndex] ?? GEM_FACTS[0];
+
+  /* line reveal helper — per-character rise from a clipping mask */
+  const line = (text: string, baseDelay: number, gold: boolean) => (
+    <span aria-hidden className="block overflow-hidden pb-[0.08em]">
+      {text.split("").map((ch, i) => (
+        <motion.span
+          key={i}
+          className={`inline-block will-change-transform ${gold ? "gold-sweep" : "text-[#F0EDE6]"}`}
+          initial={{ y: "112%" }}
+          animate={entered ? { y: "0%" } : { y: "112%" }}
+          transition={{ duration: 1.0, delay: on * (baseDelay + i * 0.035), ease: EASE }}
+        >
+          {ch === " " ? "\u00A0" : ch}
+        </motion.span>
+      ))}
+    </span>
+  );
+
+  const fade = (delay: number, extra = {}) => ({
+    initial: { opacity: 0, y: 18 },
+    animate: entered ? { opacity: 1, y: 0 } : { opacity: 0, y: 18 },
+    transition: { duration: 0.9, delay: on * delay, ease: EASE, ...extra },
+  });
 
   return (
     <section
       id="hero"
-      ref={sectionRef}
-      className="relative flex min-h-[100svh] items-center overflow-hidden"
-      onMouseMove={(e) => {
-        const r = sectionRef.current?.getBoundingClientRect();
-        if (!r) return;
-        mx.set((e.clientX - r.left) / r.width - 0.5);
-        my.set((e.clientY - r.top) / r.height - 0.5);
-      }}
-      onMouseLeave={() => {
-        mx.set(0);
-        my.set(0);
-      }}
+      className="relative flex min-h-[100svh] items-center overflow-hidden bg-[#050609]"
     >
-      {/* ── Background ───────────────────────────────────────────────────
-          Managed from /admin/settings (asset manager + video feature toggle).
-          Default (no upload): bundled /video/hero-loop.* PLACEHOLDER loop. */}
+      {/* ══ THE OBSIDIAN UNIVERSE — six engineered layers ══════════════ */}
+
+      {/* LAYER 1 — base obsidian depth */}
+      <div
+        aria-hidden
+        className="absolute inset-0 z-0 bg-[radial-gradient(120%_90%_at_50%_0%,#0a0b10_0%,#050609_55%,#030406_100%)]"
+      />
+
+      {/* LAYER 2 — JJ's managed media (custom loop/poster), dimmed to an
+          atmospheric whisper so admin uploads stay part of the scene */}
       {showVideo ? (
         <video
           ref={(el) => {
-            if (el) el.muted = true; // SSR-safe autoplay guarantee
+            if (el) el.muted = true;
           }}
           autoPlay
           muted
@@ -220,85 +191,96 @@ export function Hero({ content, media, profileImage, live }: HeroProps) {
           playsInline
           poster={media.poster}
           aria-hidden
-          className="absolute inset-0 h-full w-full object-cover opacity-55"
-        >
-          {media.videoSrc ? (
-            <source src={media.videoSrc} type={media.videoSrc.endsWith(".webm") ? "video/webm" : "video/mp4"} />
-          ) : (
-            <>
-              <source src="/video/hero-loop.webm" type="video/webm" />
-              <source src="/video/hero-loop.mp4" type="video/mp4" />
-            </>
-          )}
-        </video>
+          className="absolute inset-0 z-0 h-full w-full object-cover opacity-20"
+        />
       ) : (
-        <>
-          <Image
-            src={media.poster}
-            alt=""
-            fill
-            priority
-            sizes="100vw"
-            aria-hidden
-            className="object-cover opacity-55"
-          />
-          {/* one soft breathing gradient keeps the still image alive */}
-          <div
-            aria-hidden
-            className="absolute inset-0 animate-pulse-soft bg-[radial-gradient(60%_50%_at_70%_40%,rgba(212,168,87,0.14),transparent_70%)]"
-          />
-        </>
+        media.posterIsCustom && (
+          <div aria-hidden className="absolute inset-0 z-0 overflow-hidden">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src={media.poster}
+              alt=""
+              className="h-full w-full scale-110 object-cover opacity-15 blur-[2px]"
+            />
+          </div>
+        )
       )}
 
-      {/* legibility overlays */}
-      <div aria-hidden className="absolute inset-0 bg-gradient-to-b from-onyx-950/80 via-onyx-950/30 to-onyx-950" />
-      <div aria-hidden className="absolute inset-0 bg-gradient-to-r from-onyx-950/60 to-transparent" />
-
-      {/* ── 3D gem (desktop, capable devices) / SVG fallback ──────────── */}
+      {/* LAYER 3 — atmospheric illumination behind the centerpiece */}
       <div
-        aria-hidden={showGem || undefined}
-        className="absolute right-[-4%] top-1/2 z-0 hidden h-[46vw] max-h-[560px] w-[46vw] max-w-[560px] -translate-y-1/2 md:block"
-      >
-        <motion.div
-          className="h-full w-full"
-          style={{
-            rotateX: gemRotateX,
-            rotateY: gemRotateY,
-            transformPerspective: 1000,
-          }}
-        >
-          {showGem ? <GemScene onFound={handleGemFound} /> : <GemFallback onInspect={handleGemFound} />}
-        </motion.div>
-      </div>
-      {/* Keyboard access to the decorative 3D gem — pointer-events-none so
-          mouse clicks keep reaching the canvas mesh (fracture), while Tab
-          surfaces a gold ring over the gem and Enter/Space fires the same
-          reward handler. */}
-      {showGem && (
-        <button
-          type="button"
-          onClick={handleGemFound}
-          className="pointer-events-none absolute right-[-4%] top-1/2 z-[1] hidden h-[46vw] max-h-[560px] w-[46vw] max-w-[560px] -translate-y-1/2 items-center justify-center rounded-full border border-transparent opacity-0 transition-opacity duration-200 focus-visible:border-gold/70 focus-visible:opacity-100 focus-visible:shadow-[0_0_50px_-10px_rgba(212,168,87,0.55)] focus-visible:outline-none md:flex"
-        >
-          <span className="sr-only">Inspect the onyx gem</span>
-        </button>
-      )}
-      {/* compact gem motif for phones — a real tap target for the easter egg */}
-      <div className="absolute right-3 top-24 z-0 w-24 opacity-60 sm:w-28 md:hidden">
-        <GemFallback onInspect={handleGemFound} />
+        aria-hidden
+        className={`absolute right-[-6%] top-1/2 z-[1] h-[64vw] w-[64vw] -translate-y-1/2 rounded-full bg-[radial-gradient(circle,rgba(212,168,87,0.10),rgba(212,168,87,0.03)_45%,transparent_68%)] lg:right-[2%] ${
+          reduce ? "" : "animate-pulse-soft"
+        }`}
+        style={reduce ? undefined : { animationDuration: "9s" }}
+      />
+
+      {/* LAYER 4 — cinematic smoke (charcoal, gold-kissed) */}
+      <div aria-hidden className="absolute inset-0 z-[1] overflow-hidden">
+        <div className="jj-smoke-blob jj-smoke-a right-[6%] top-[6%] h-[46%] w-[46%] opacity-90" />
+        <div className="jj-smoke-blob jj-smoke-b bottom-[-14%] right-[16%] h-[52%] w-[52%] opacity-80" />
+        <div className="jj-smoke-blob jj-smoke-c left-[-10%] bottom-[4%] h-[36%] w-[36%] opacity-50" />
+        <div className="jj-smoke-blob jj-smoke-b left-[12%] top-[-12%] h-[30%] w-[30%] opacity-40" />
       </div>
 
-      {/* ── Content ────────────────────────────────────────────────────── */}
-      <div className="relative z-10 mx-auto grid w-full max-w-7xl grid-cols-1 items-center gap-12 px-5 py-24 sm:px-8 lg:grid-cols-[1.2fr_auto] lg:py-0">
-        {/* Left — headline stack */}
-        <div>
-          <motion.div
-            initial={{ opacity: 0, y: 12 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.7, delay: 0.05, ease: EASE }}
-            className="flex items-center gap-4"
-          >
-            <p className="font-mono text-[11px] uppercase tracking-[0.5em] text-gold">
+      {/* LAYER 5 — faint topographic structure behind the portal */}
+      <svg
+        aria-hidden
+        viewBox="0 0 200 200"
+        className={`absolute right-[-8%] top-1/2 z-[1] hidden h-[58vw] w-[58vw] -translate-y-1/2 opacity-[0.06] md:block ${
+          reduce ? "" : "animate-spin-slower"
+        }`}
+        style={reduce ? undefined : { animationDuration: "160s" }}
+      >
+        <g fill="none" stroke="#D4A857" strokeWidth="0.4">
+          <circle cx="100" cy="100" r="92" strokeDasharray="2 5" />
+          <circle cx="100" cy="100" r="78" strokeDasharray="1 7" />
+          <circle cx="100" cy="100" r="60" strokeDasharray="3 9" />
+          <path d="M100 8 L192 100 L100 192 L8 100 Z" strokeOpacity="0.7" />
+          <path d="M100 40 L160 100 L100 160 L40 100 Z" strokeOpacity="0.5" />
+        </g>
+      </svg>
+
+      {/* LAYER 6 — cinematic light shaft */}
+      <div
+        aria-hidden
+        className="absolute inset-0 z-[2] bg-[linear-gradient(115deg,transparent_42%,rgba(233,203,134,0.05)_50%,rgba(233,203,134,0.02)_54%,transparent_62%)]"
+      />
+
+      {/* legibility vignettes */}
+      <div aria-hidden className="absolute inset-0 z-[3] bg-gradient-to-r from-[#050609]/85 via-[#050609]/20 to-transparent" />
+      <div aria-hidden className="absolute inset-x-0 bottom-0 z-[3] h-36 bg-gradient-to-b from-transparent to-[#050609]" />
+
+      {/* floating golden dust (DOM motes — the WebGL scene adds its own) */}
+      <div aria-hidden className="absolute inset-0 z-[4]">
+        {MOTES.map((m, i) => (
+          <span
+            key={i}
+            className="particle absolute h-[3px] w-[3px] rounded-full bg-gold"
+            style={
+              {
+                left: m.left,
+                top: m.top,
+                "--p-x": m.dx,
+                "--p-y": m.dy,
+                "--p-dur": m.dur,
+                "--p-delay": m.delay,
+                "--p-opacity": m.op,
+                boxShadow: "0 0 6px 1px rgba(212,168,87,0.45)",
+              } as React.CSSProperties
+            }
+          />
+        ))}
+      </div>
+
+      {/* ══ COMPOSITION ═══════════════════════════════════════════════ */}
+      <div className="relative z-10 mx-auto grid w-full max-w-[88rem] grid-cols-1 items-center gap-10 px-5 pb-20 pt-28 sm:px-8 lg:grid-cols-[1.08fr_0.92fr] lg:gap-2 lg:py-0 xl:px-12">
+        {/* ── LEFT — editorial typography block ── */}
+        <div className="min-w-0">
+          {/* eyebrow */}
+          <motion.div {...fade(T.eyebrow)} className="flex flex-wrap items-center gap-4">
+            <span aria-hidden className="h-px w-12 shrink-0 bg-gradient-to-r from-gold to-transparent" />
+            <p className="font-mono text-[10px] uppercase tracking-[0.55em] text-gold sm:text-[11px]">
               {content.kicker}
             </p>
             {live.status && (
@@ -320,129 +302,129 @@ export function Hero({ content, media, profileImage, live }: HeroProps) {
             )}
           </motion.div>
 
-          <h1 className="mt-6 font-display text-[clamp(3.2rem,11vw,9rem)] font-semibold leading-[0.92] tracking-tight">
+          {/* JOSEPH JAMES — the name, monumental */}
+          <h1 className="mt-7 font-display text-[clamp(3.3rem,10.5vw,8.4rem)] font-semibold leading-[0.92] tracking-[-0.015em] lg:text-[clamp(3.6rem,6.6vw,7.6rem)]">
             <span className="sr-only">
               Joseph James — fullstack developer, forex trader &amp; streamer
             </span>
-            <span aria-hidden className="block overflow-hidden">
-              {content.headlineLine1.split("").map((ch, i) => (
-                <motion.span
-                  key={i}
-                  className="inline-block will-change-transform"
-                  initial={{ y: "110%" }}
-                  animate={{ y: 0 }}
-                  transition={{ duration: 0.9, delay: 0.15 + i * 0.045, ease: EASE }}
-                >
-                  {ch}
-                </motion.span>
-              ))}
-            </span>
-            <span aria-hidden className="block overflow-hidden">
-              {content.headlineLine2.split("").map((ch, i) => (
-                <motion.span
-                  key={i}
-                  className="gold-text inline-block will-change-transform"
-                  initial={{ y: "110%" }}
-                  animate={{ y: 0 }}
-                  transition={{
-                    duration: 0.9,
-                    delay: 0.15 + (content.headlineLine1.length + i) * 0.045,
-                    ease: EASE,
-                  }}
-                >
-                  {ch}
-                </motion.span>
-              ))}
-            </span>
+            {line(content.headlineLine1, T.joseph, false)}
+            {line(content.headlineLine2, T.james, true)}
           </h1>
 
-          {/* rotating role — gold dash + TextSwap */}
-          <motion.div
-            initial={{ opacity: 0, y: 16 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.7, delay: 0.7, ease: EASE }}
-            className="mt-7 flex items-center gap-4"
-          >
-            <span aria-hidden className="h-px w-10 shrink-0 bg-gradient-to-r from-gold to-transparent" />
+          {/* professional title — italic serif, gold accent line */}
+          <motion.div {...fade(T.title)} className="mt-6 flex items-center gap-4">
+            <span aria-hidden className="h-px w-14 shrink-0 bg-gradient-to-r from-gold via-gold to-transparent" />
             <TextSwap
               words={content.roles.length ? content.roles : ["Fullstack Developer"]}
-              className="font-display text-2xl italic text-gold sm:text-3xl"
+              className="font-display text-[1.45rem] italic text-gold-light sm:text-3xl"
             />
           </motion.div>
 
+          {/* personal introduction */}
           <motion.p
-            initial={{ opacity: 0, y: 16 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.7, delay: 0.85, ease: EASE }}
-            className="mt-6 max-w-lg text-base leading-relaxed text-muted-foreground sm:text-lg"
+            {...fade(T.body)}
+            className="mt-6 max-w-xl text-[15px] leading-relaxed text-[#92919A] sm:text-lg"
           >
             {content.subheadline}
           </motion.p>
 
+          {/* CTAs */}
           <motion.div
-            initial={{ opacity: 0, y: 18 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.7, delay: 0.95, ease: EASE }}
+            {...fade(T.body + 0.12)}
             className="mt-10 flex flex-wrap items-center gap-4"
           >
-            <Link
-              href={content.ctaPrimaryHref}
-              data-cursor="hover"
-              className="rounded-md bg-gold px-7 py-3.5 text-sm font-semibold tracking-wide text-onyx-950 transition-all duration-300 hover:bg-gold-light hover:shadow-[0_0_40px_-8px_rgba(212,168,87,0.6)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold focus-visible:ring-offset-2 focus-visible:ring-offset-onyx-950"
-            >
-              {content.ctaPrimaryLabel}
-            </Link>
-            <Link
-              href={content.ctaSecondaryHref}
-              data-cursor="hover"
-              className="rounded-md border border-white/15 px-7 py-3.5 text-sm font-semibold tracking-wide text-foreground transition-colors duration-300 hover:border-gold/60 hover:text-gold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold focus-visible:ring-offset-2 focus-visible:ring-offset-onyx-950"
-            >
-              {content.ctaSecondaryLabel}
-            </Link>
+            <Magnetic>
+              <Link
+                href={content.ctaPrimaryHref}
+                data-cursor="hover"
+                className="group relative inline-flex items-center gap-2.5 overflow-hidden rounded-md bg-gold px-8 py-4 text-sm font-semibold tracking-wide text-onyx-950 transition-all duration-300 hover:bg-gold-light hover:shadow-[0_0_46px_-8px_rgba(212,168,87,0.65)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold focus-visible:ring-offset-2 focus-visible:ring-offset-[#050609]"
+              >
+                <span
+                  aria-hidden
+                  className="absolute inset-0 -translate-x-full bg-gradient-to-r from-transparent via-white/30 to-transparent transition-transform duration-700 ease-out group-hover:translate-x-full"
+                />
+                <span className="relative">{content.ctaPrimaryLabel}</span>
+                <ArrowRight
+                  aria-hidden
+                  className="relative h-4 w-4 transition-transform duration-300 group-hover:translate-x-1"
+                />
+              </Link>
+            </Magnetic>
+            <Magnetic>
+              <Link
+                href={content.ctaSecondaryHref}
+                data-cursor="hover"
+                className="group inline-flex items-center gap-2.5 rounded-md border border-white/15 bg-transparent px-8 py-4 text-sm font-semibold tracking-wide text-foreground transition-all duration-300 hover:border-gold/60 hover:bg-gold/[0.06] hover:text-gold-light hover:shadow-[0_0_36px_-14px_rgba(212,168,87,0.4)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold focus-visible:ring-offset-2 focus-visible:ring-offset-[#050609]"
+              >
+                {content.ctaSecondaryLabel}
+                <span
+                  aria-hidden
+                  className="h-1.5 w-1.5 rotate-45 border border-gold/0 border-t-gold/60 border-l-gold/60 transition-all duration-300 group-hover:border-t-gold group-hover:border-l-gold"
+                />
+              </Link>
+            </Magnetic>
           </motion.div>
         </div>
 
-        {/* Right — portrait with rotating gold ring light */}
-        {/* PROFILE PHOTO — replace from /admin/settings → Asset manager */}
-        <Tilt className="order-first mx-auto lg:order-none lg:mx-0">
-          <div className="relative h-36 w-36 sm:h-80 sm:w-80">
-            <div
-              aria-hidden
-              className="absolute -inset-1.5 animate-spin-slower rounded-full"
-              style={{
-                background:
-                  "conic-gradient(from 0deg, transparent, #D4A857, transparent 40%)",
-              }}
-            />
-            <div className="glow-gold relative h-full w-full overflow-hidden rounded-full border border-gold/30">
-              <Image
-                src={profileImage}
-                alt="Portrait of Joseph James"
-                fill
-                priority
-                sizes="(max-width: 640px) 144px, 320px"
-                className="object-cover object-top grayscale-[20%] contrast-[1.05]"
-              />
-            </div>
+        {/* ── RIGHT — THE ONYX PORTAL ── */}
+        <div className="relative order-last mx-auto w-full max-w-[78vw] sm:max-w-[420px] lg:order-none lg:max-w-none">
+          <div className="relative mx-auto aspect-square w-full lg:h-[min(46vw,660px)] lg:w-auto">
+            {showPortal3D ? (
+              <motion.div
+                initial={{ opacity: 0 }}
+                animate={{ opacity: entered ? 1 : 0 }}
+                transition={{ duration: 1.2, delay: on * 0.9, ease: "easeOut" }}
+                className="absolute inset-0"
+              >
+                <OnyxPortalScene portraitUrl={profileImage} onFound={handlePortalFound} />
+              </motion.div>
+            ) : (
+              <motion.div
+                {...fade(T.james - 0.3)}
+                className="absolute inset-0"
+              >
+                <PortalFallback profileImage={profileImage} onInspect={handlePortalFound} />
+              </motion.div>
+            )}
           </div>
-        </Tilt>
+
+          {/* keyboard access to the portal easter egg (3D path) */}
+          {showPortal3D && (
+            <button
+              type="button"
+              onClick={handlePortalFound}
+              className="pointer-events-none absolute inset-0 z-[1] flex items-center justify-center rounded-full border border-transparent opacity-0 transition-opacity duration-200 focus-visible:border-gold/70 focus-visible:opacity-100 focus-visible:shadow-[0_0_50px_-10px_rgba(212,168,87,0.55)] focus-visible:outline-none"
+            >
+              <span className="sr-only">Inspect the Onyx portal</span>
+            </button>
+          )}
+
+          {/* micro-caption under the centerpiece */}
+          <motion.p
+            {...fade(T.cue)}
+            className="mt-2 hidden text-center font-mono text-[9px] uppercase tracking-[0.5em] text-muted-foreground/70 lg:block"
+          >
+            The Onyx Portal — Obsidian Division
+          </motion.p>
+        </div>
       </div>
 
-      {/* ── Scroll cue ─────────────────────────────────────────────────── */}
+      {/* ── scroll indicator — minimal, cinematic ── */}
       <motion.div
         initial={{ opacity: 0 }}
-        animate={{ opacity: 1 }}
-        transition={{ duration: 0.8, delay: 1.6 }}
-        className="absolute bottom-8 left-1/2 z-10 hidden -translate-x-1/2 flex-col items-center gap-2 sm:flex"
+        animate={entered ? { opacity: 1 } : { opacity: 0 }}
+        transition={{ duration: 1.0, delay: on * T.cue, ease: "easeOut" }}
+        className="absolute bottom-7 left-1/2 z-10 hidden -translate-x-1/2 flex-col items-center gap-3 sm:flex"
       >
-        <span className="font-mono text-[10px] tracking-[0.4em] text-muted-foreground">
+        <span className="font-mono text-[9px] tracking-[0.5em] text-muted-foreground">
           SCROLL
         </span>
-        <span className="h-10 w-px animate-pulse bg-gradient-to-b from-gold to-transparent" />
+        <span className="relative h-12 w-px overflow-hidden bg-white/10">
+          <span aria-hidden className="jj-scroll-dot absolute left-0 top-0 h-3.5 w-px bg-gold shadow-[0_0_8px_1px_rgba(212,168,87,0.8)]" />
+        </span>
       </motion.div>
 
-      {/* ── Easter egg reward panel (bottom-left; bottom-right is reserved
-          for the future Ask JJ bubble) ───────────────────────────────── */}
+      {/* ── easter egg reward panel ── */}
       <GemReward
         open={rewardOpen}
         onClose={closeReward}
