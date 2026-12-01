@@ -1,4 +1,5 @@
 import { CaseSection, StatBar } from "@/components/case-studies/shared/case-study-layout";
+import { CaseStudyGallery } from "@/components/case-studies/shared/case-study-gallery";
 import { OrderFlowDiagram } from "@/components/case-studies/tgs/order-flow-diagram";
 import { TicketJourney } from "@/components/case-studies/tgs/ticket-journey";
 import { BroadcastMockup } from "@/components/case-studies/nexus/broadcast-mockup";
@@ -34,10 +35,23 @@ export function CaseStudyRenderer({
   project: Project & { caseStudy: CaseStudyData };
 }) {
   const { sections, stack } = project.caseStudy;
-  if (!sections.length) return null;
+  const hasSections = sections.length > 0;
+  const hasGallery = (project.gallery?.length ?? 0) > 0;
+  if (!hasSections && !hasGallery) return null;
 
   return (
     <>
+      {/* Real-product screenshots (admin-managed) */}
+      {hasGallery ? (
+        <CaseSection
+          index="00"
+          title="The product, live"
+          style={{ ["--cq" as string]: ACCENT_HEX[project.accent] } as React.CSSProperties}
+        >
+          <CaseStudyGallery project={project} />
+        </CaseSection>
+      ) : null}
+
       {sections.map((section, i) => (
         <CaseSection
           key={`${i}-${section.title}`}

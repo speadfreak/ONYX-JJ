@@ -12,7 +12,7 @@ export const dynamic = "force-dynamic";
 export const metadata: Metadata = {
   title: "Selected Work",
   description:
-    "Four production systems — a real-time restaurant ERP, an AI attendance platform, a trading broadcast suite, and an AI exam-prep academy.",
+    "Production systems across education, healthcare, hospitality, attendance AI, restaurant ops and live trading — every one shipped, every one real.",
 };
 
 export default async function WorkPage() {
@@ -40,7 +40,7 @@ export default async function WorkPage() {
             Systems, <span className="gold-text">not screenshots.</span>
           </>
         }
-        description="Four production builds across four different worlds — a restaurant running on real-time, a school protected by AI, a trading desk broadcasting live, and a nation of students preparing smarter. Every one shipped, every one real."
+        description="Production builds across different worlds — a restaurant running on real-time, a school protected by AI, a trading desk broadcasting live, a nation of students preparing smarter, and the websites carrying a school, a medical center, a senior class and a flame kitchen. Every one shipped, every one real."
       />
 
       <WorkGrid projects={projects} />

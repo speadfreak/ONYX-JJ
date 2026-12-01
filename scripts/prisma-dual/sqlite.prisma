@@ -42,6 +42,13 @@ model Project {
   // JSON string[] of stack chips (rendered when a section includes the "stack" demo)
   stack    String?
 
+  // Public URL of the deployed project — powers "Visit Live" buttons on
+  // cards, case-study heroes and the work index (empty = button hidden).
+  liveUrl  String @default("")
+  // JSON string[] of real screenshot URLs (public paths or asset-manager
+  // URLs). Rendered as a lightbox gallery on case studies.
+  gallery  String @default("[]")
+
   published Boolean @default(true)
   order     Int     @default(0)
 

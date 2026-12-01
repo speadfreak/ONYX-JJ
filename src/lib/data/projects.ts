@@ -22,10 +22,14 @@ export interface Project {
   tags: ProjectTag[];
   year: string;
   role: string;
-  /** PLACEHOLDER cover art — swap /public/images/project-*.jpg with real screenshots */
+  /** Cover art — real screenshots live in /public/images/work/<slug>/ */
   image: string;
   accent: "gold" | "mint" | "ice";
   stats: ProjectStat[];
+  /** Public deployed URL — "Visit Live" buttons render when present */
+  liveUrl?: string;
+  /** Real product screenshots — lightbox gallery on case studies */
+  gallery?: string[];
 }
 
 export const projects: Project[] = [
@@ -54,13 +58,14 @@ export const projects: Project[] = [
     tags: ["AI", "Real-Time"],
     year: "2024",
     role: "Founder & Engineer",
-    image: "/images/project-attendx.jpg",
+    image: "/images/work/attendx/cover.webp",
     accent: "mint",
     stats: [
       { value: "3", label: "Check-in modes" },
       { value: "≤5s", label: "Parent alert time" },
       { value: "100%", label: "Automated SMS" },
     ],
+    gallery: ["/images/work/attendx/cover.webp"],
   },
   {
     slug: "jj-nexus-pro",
@@ -93,6 +98,77 @@ export const projects: Project[] = [
       { value: "Live", label: "Study rooms (LiveKit)" },
       { value: "XP", label: "Gamified consistency" },
     ],
+  },
+  {
+    slug: "safari-academy",
+    title: "Safari Academy",
+    tagline: "The digital home of a six-campus school — “Your Kids, Our Kids.”",
+    hook: "A 20-year-old institution, 6,000+ learners and six campuses, given one admissions-grade web presence: storytelling front section, application pipeline and a newsroom that the whole community actually reads.",
+    tags: ["Fullstack"],
+    year: "2026",
+    role: "Fullstack Developer",
+    image: "/images/work/safari-academy/cover.webp",
+    accent: "gold",
+    stats: [
+      { value: "6", label: "Campuses online" },
+      { value: "6,000+", label: "Learners served" },
+      { value: "2005", label: "Legacy, digitized" },
+    ],
+    gallery: ["/images/work/safari-academy/cover.webp"],
+  },
+  {
+    slug: "universe-medical-center",
+    title: "Universe Medical Center",
+    tagline: "Bilingual care platform for a two-branch medical center.",
+    hook: "Compassionate care meets modern medical technology — an EN/አማርኛ platform where Addis Ababa & Ambo patients meet doctors, packages and one-tap appointment booking.",
+    tags: ["Fullstack"],
+    year: "2026",
+    role: "Fullstack Developer",
+    image: "/images/work/universe-medical-center/cover.webp",
+    accent: "ice",
+    stats: [
+      { value: "2", label: "Branches — AA & Ambo" },
+      { value: "EN/አማ", label: "Bilingual experience" },
+      { value: "7k+", label: "Patients served" },
+    ],
+    gallery: ["/images/work/universe-medical-center/cover.webp"],
+  },
+  {
+    slug: "enouement-2k27",
+    title: "ÉNOUEMENT 2K27",
+    tagline: "The Final Chapter — a senior class living its last year online.",
+    hook: "A cinematic senior-year experience for the Class of 2027: the story, the moments, the gallery, the seniors, the graduation countdown — one stage where a class says goodbye loudly.",
+    tags: ["Fullstack"],
+    year: "2026",
+    role: "Designer & Developer",
+    image: "/images/work/enouement-2k27/cover.webp",
+    accent: "mint",
+    stats: [
+      { value: "2027", label: "Class on a countdown" },
+      { value: "Live", label: "Moments feed" },
+      { value: "∞", label: "Memories archived" },
+    ],
+    gallery: [
+      "/images/work/enouement-2k27/cover.webp",
+      "/images/work/enouement-2k27/moment.webp",
+    ],
+  },
+  {
+    slug: "abem-addis-ababa",
+    title: "ABEM Addis Ababa",
+    tagline: "A luxe flame kitchen, ordering at street speed.",
+    hook: "Flame-grilled burgers, wood-fired pizza and shawarma carved to order — wrapped in a dark-luxe storefront with online ordering, table reservations and a bilingual EN/አማ menu.",
+    tags: ["Fullstack"],
+    year: "2026",
+    role: "Fullstack Developer",
+    image: "/images/work/abem-addis-ababa/cover.webp",
+    accent: "gold",
+    stats: [
+      { value: "24/7", label: "Online ordering" },
+      { value: "1-tap", label: "Table reservation" },
+      { value: "EN/አማ", label: "Bilingual menu" },
+    ],
+    gallery: ["/images/work/abem-addis-ababa/cover.webp"],
   },
 ];
 

@@ -35,6 +35,8 @@ export async function POST(req: Request) {
       image: asString(body.image, "/images/hero-bg.jpg"),
       accent: ["gold", "mint", "ice"].includes(asString(body.accent)) ? asString(body.accent) : "gold",
       stats: asStats(body.stats),
+      liveUrl: asString(body.liveUrl).trim(),
+      gallery: JSON.stringify(asStringArray(body.gallery)),
       published: asBool(body.published, false),
       order: count,
     },

@@ -156,6 +156,8 @@ function mapProject(row: {
   image: string;
   accent: string;
   stats: string;
+  liveUrl?: string | null;
+  gallery?: string | null;
 }): Project {
   return {
     slug: row.slug,
@@ -171,6 +173,8 @@ function mapProject(row: {
       ? (row.accent as Project["accent"])
       : "gold",
     stats: parseJson<{ value: string; label: string }[]>(row.stats, []),
+    liveUrl: row.liveUrl ?? "",
+    gallery: parseJson<string[]>(row.gallery, []),
   };
 }
 

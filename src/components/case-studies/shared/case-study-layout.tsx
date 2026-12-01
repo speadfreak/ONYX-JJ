@@ -89,6 +89,32 @@ export function CaseStudyLayout({
                 </Badge>
               </div>
             </StaggerItem>
+            {project.liveUrl ? (
+              <StaggerItem>
+                <a
+                  href={project.liveUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  data-cursor="hover"
+                  className={cn(
+                    "group mt-8 inline-flex items-center gap-3 rounded-full border border-gold/50 bg-gold/10 px-7 py-3.5",
+                    "font-mono text-[11px] uppercase tracking-[0.3em] text-gold transition-all duration-300",
+                    "hover:bg-gold/20 hover:shadow-[0_0_32px_-8px_rgba(212,168,87,0.5)]",
+                    "focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-gold/70"
+                  )}
+                >
+                  <span className="relative flex h-2 w-2">
+                    <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-gold opacity-60" />
+                    <span className="relative inline-flex h-2 w-2 rounded-full bg-gold" />
+                  </span>
+                  Visit live site
+                  <ArrowUpRight
+                    className="h-4 w-4 transition-transform duration-300 group-hover:translate-x-0.5 group-hover:-translate-y-0.5"
+                    aria-hidden
+                  />
+                </a>
+              </StaggerItem>
+            ) : null}
           </Stagger>
 
           {/* stat bar */}

@@ -113,6 +113,22 @@ export function ProjectCard({
           ))}
         </div>
       </Link>
+      {project.liveUrl ? (
+        <a
+          href={project.liveUrl}
+          target="_blank"
+          rel="noopener noreferrer"
+          aria-label={`Visit the live ${project.title} site (opens in a new tab)`}
+          className="mt-3 inline-flex items-center gap-2 rounded-full border border-gold/40 bg-gold/5 px-4 py-1.5 font-mono text-[10px] uppercase tracking-[0.25em] text-gold transition-all duration-300 hover:bg-gold/15 hover:shadow-[0_0_20px_-6px_rgba(212,168,87,0.4)] focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-gold/70"
+        >
+          <span className="relative flex h-1.5 w-1.5">
+            <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-gold opacity-60" />
+            <span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-gold" />
+          </span>
+          Visit live
+          <ArrowUpRight className="h-3.5 w-3.5" aria-hidden />
+        </a>
+      ) : null}
     </motion.article>
   );
 }

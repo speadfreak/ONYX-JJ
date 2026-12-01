@@ -31,6 +31,8 @@ interface ProjectRow {
   role: string;
   image: string;
   accent: string;
+  liveUrl?: string;
+  gallery?: string;
   stats: string;
   stack: string | null;
   sections: string | null;
@@ -75,6 +77,8 @@ export default function AdminProjectEditPage() {
   const [accent, setAccent] = useState("gold");
   const [tags, setTags] = useState<string[]>([]);
   const [image, setImage] = useState("");
+  const [liveUrl, setLiveUrl] = useState("");
+  const [gallery, setGallery] = useState<string[]>([]);
   const [stats, setStats] = useState<Stat[]>([]);
   const [stack, setStack] = useState<string[]>([]);
   const [sections, setSections] = useState<CaseStudySection[]>([]);
@@ -103,6 +107,8 @@ export default function AdminProjectEditPage() {
         setAccent(found.accent);
         setTags(parse<string[]>(found.tags, []));
         setImage(found.image);
+        setLiveUrl(found.liveUrl ?? "");
+        setGallery(parse<string[]>(found.gallery, []));
         setStats(parse<Stat[]>(found.stats, []));
         setStack(parse<string[]>(found.stack, []));
         setSections(parse<CaseStudySection[]>(found.sections, []));
@@ -125,7 +131,7 @@ export default function AdminProjectEditPage() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           title, slug, amharic, tagline, hook, year, role, accent,
-          tags, image, stats, stack, sections, published,
+          tags, image, liveUrl, gallery, stats, stack, sections, published,
         }),
       });
       const data = (await res.json()) as { ok: boolean; error?: string };
@@ -206,6 +212,15 @@ export default function AdminProjectEditPage() {
             <Field label="Role" htmlFor="p-role">
               <AdminInput id="p-role" value={role} onChange={(e) => setRole(e.target.value)} />
             </Field>
+            <Field label="Live URL" hint="deployed site — powers the “Visit live” buttons" htmlFor="p-liveurl">
+              <AdminInput
+                id="p-liveurl"
+                type="url"
+                placeholder="https://your-live-site.com"
+                value={liveUrl}
+                onChange={(e) => setLiveUrl(e.target.value)}
+              />
+            </Field>
             <Field label="Accent" htmlFor="p-accent">
               <div className="flex gap-2">
                 {(["gold", "mint", "ice"] as const).map((a) => (
@@ -254,6 +269,38 @@ export default function AdminProjectEditPage() {
           <p className="mb-5 font-mono text-[10px] uppercase tracking-[0.3em] text-gold/80">Cover & stats</p>
           <Field label="Cover image" hint="jpg/png/webp ≤5MB">
             <AssetUpload kind="cover" value={image} onChange={setImage} maxWidth={280} />
+          </Field>
+
+          <Field label="Live screenshots" hint="real product screens — lightbox gallery on the case study (optional)" className="mt-6">
+            <div className="space-y-3">
+              {gallery.map((g, i) => (
+                <div key={i} className="flex items-start gap-2.5">
+                  <div className="min-w-0 flex-1">
+                    <AssetUpload
+                      kind="photo"
+                      value={g}
+                      maxWidth={640}
+                      onChange={(url) => setGallery((p) => p.map((x, idx) => (idx === i ? url : x)))}
+                    />
+                  </div>
+                  <button
+                    type="button"
+                    aria-label={`Remove screenshot ${i + 1}`}
+                    onClick={() => setGallery((p) => p.filter((_, idx) => idx !== i))}
+                    className="mt-1 flex h-10 w-10 shrink-0 items-center justify-center rounded-md border border-white/10 text-muted-foreground hover:border-red-500/40 hover:text-red-400"
+                  >
+                    <X className="h-4 w-4" />
+                  </button>
+                </div>
+              ))}
+              <button
+                type="button"
+                onClick={() => setGallery((p) => [...p, ""])}
+                className="inline-flex items-center gap-2 text-xs font-medium text-gold hover:underline"
+              >
+                <Plus className="h-3.5 w-3.5" /> Add screenshot
+              </button>
+            </div>
           </Field>
 
           <Field label="Stat callouts" hint="shown on cards & case-study hero" className="mt-6">

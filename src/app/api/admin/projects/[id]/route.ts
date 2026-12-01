@@ -40,6 +40,15 @@ export async function PATCH(req: Request, ctx: Ctx) {
   }
   if ("stats" in body) data.stats = asStats(body.stats);
   if ("stack" in body) data.stack = JSON.stringify(asStringArray(body.stack));
+  if ("liveUrl" in body) data.liveUrl = asString(body.liveUrl).trim();
+  if ("gallery" in body) {
+    // JSON string[] of screenshot URLs (public paths or asset-manager URLs)
+    const gallery = asStringArray(body.gallery)
+      .map((g) => g.trim())
+      .filter(Boolean)
+      .slice(0, 24);
+    data.gallery = JSON.stringify(gallery);
+  }
   if ("sections" in body && Array.isArray(body.sections)) {
     // Structured sections: { title, body (markdown), demos: string[], statBar? }
     const sections = (body.sections as unknown[])
