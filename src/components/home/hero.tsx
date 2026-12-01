@@ -2,8 +2,8 @@
 
 import dynamic from "next/dynamic";
 import Link from "next/link";
-import { ArrowRight } from "lucide-react";
-import { useCallback, useRef, useState } from "react";
+import { ArrowRight, ArrowUpRight } from "lucide-react";
+import { useCallback, useState } from "react";
 import { motion, useMotionValue, useSpring } from "framer-motion";
 import { TextSwap } from "@/components/home/text-swap";
 import { PortalFallback } from "@/components/home/portal-fallback";
@@ -196,7 +196,6 @@ export function Hero({ content, media, profileImage, live }: HeroProps) {
       ) : (
         media.posterIsCustom && (
           <div aria-hidden className="absolute inset-0 z-0 overflow-hidden">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
               src={media.poster}
               alt=""
@@ -357,9 +356,9 @@ export function Hero({ content, media, profileImage, live }: HeroProps) {
                 className="group inline-flex items-center gap-2.5 rounded-md border border-white/15 bg-transparent px-8 py-4 text-sm font-semibold tracking-wide text-foreground transition-all duration-300 hover:border-gold/60 hover:bg-gold/[0.06] hover:text-gold-light hover:shadow-[0_0_36px_-14px_rgba(212,168,87,0.4)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold focus-visible:ring-offset-2 focus-visible:ring-offset-[#050609]"
               >
                 {content.ctaSecondaryLabel}
-                <span
+                <ArrowUpRight
                   aria-hidden
-                  className="h-1.5 w-1.5 rotate-45 border border-gold/0 border-t-gold/60 border-l-gold/60 transition-all duration-300 group-hover:border-t-gold group-hover:border-l-gold"
+                  className="h-4 w-4 transition-transform duration-300 group-hover:translate-x-0.5 group-hover:-translate-y-0.5"
                 />
               </Link>
             </Magnetic>
@@ -374,7 +373,7 @@ export function Hero({ content, media, profileImage, live }: HeroProps) {
                 initial={{ opacity: 0 }}
                 animate={{ opacity: entered ? 1 : 0 }}
                 transition={{ duration: 1.2, delay: on * 0.9, ease: "easeOut" }}
-                className="absolute inset-0"
+                className="absolute -inset-x-14 -inset-y-10 xl:-inset-x-20"
               >
                 <OnyxPortalScene portraitUrl={profileImage} onFound={handlePortalFound} />
               </motion.div>

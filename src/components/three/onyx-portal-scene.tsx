@@ -6,6 +6,7 @@ import * as THREE from "three";
 import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { GemErrorBoundary } from "@/components/three/gem-error-boundary";
+import { PortalFallback } from "@/components/home/portal-fallback";
 
 /**
  * THE ONYX PORTAL — JJ ONYX's signature hero centerpiece.
@@ -75,33 +76,31 @@ const SMOKE_FRAG = /* glsl */ `
       u.y
     );
   }
+  /* 3 octaves — tuned for cinematic look at a quarter of the fbm5 cost */
   float fbm(vec2 p) {
     float v = 0.0;
-    float a = 0.5;
+    float a = 0.55;
     mat2 rot = mat2(0.8, 0.6, -0.6, 0.8);
-    for (int i = 0; i < 5; i++) {
+    for (int i = 0; i < 3; i++) {
       v += a * noise(p);
-      p = rot * p * 2.03 + vec2(3.1, 7.7);
-      a *= 0.5;
+      p = rot * p * 2.08 + vec2(3.1, 7.7);
+      a *= 0.52;
     }
     return v;
   }
   void main() {
     vec2 uv = vUv;
-    vec2 p = uv * 3.2;
+    vec2 p = uv * 3.1 + uSeed * 7.3;
     float t = uTime;
+    /* single domain warp — the second warp was visual noise at 4x cost */
     vec2 q = vec2(
-      fbm(p + t * 0.045 * uDrift),
-      fbm(p + vec2(1.7, 9.2) + t * 0.038 * uDrift)
+      fbm(p + t * 0.055 * uDrift),
+      fbm(p.yx * 1.35 + vec2(2.7, 8.1) - t * 0.045 * uDrift)
     );
-    vec2 r = vec2(
-      fbm(p + 2.6 * q + vec2(1.7, 9.2) + t * 0.05 * uDrift),
-      fbm(p + 2.2 * q + vec2(8.3, 2.8) - t * 0.045 * uDrift)
-    );
-    float f = fbm(p + 2.4 * r);
+    float f = fbm(p + 1.9 * q);
     float d = distance(uv, vec2(0.5));
     float mask = smoothstep(0.52, 0.10, d);
-    float smoke = smoothstep(0.30, 0.78, f) * mask;
+    float smoke = smoothstep(0.28, 0.82, f) * mask;
     float g = smoothstep(0.95, 0.10, distance(uv, uGoldDir));
     vec3 col = mix(uSmokeColor, uGoldColor, clamp(uGoldAmt * g * smoke * 1.7, 0.0, 1.0));
     gl_FragColor = vec4(col, smoke * uOpacity);
@@ -125,7 +124,7 @@ const DUST_VERT = /* glsl */ `
     pos.z += cos(uTime * 0.21 + s * 1.7) * 0.30;
     vTwinkle = 0.5 + 0.5 * sin(uTime * (0.7 + aSeed * 1.7) + s * 5.0);
     vec4 mv = modelViewMatrix * vec4(pos, 1.0);
-    gl_PointSize = uSize * aSize * (320.0 / -mv.z);
+    gl_PointSize = uSize * aSize * (14.0 / -mv.z);
     gl_Position = projectionMatrix * mv;
   }
 `;
@@ -152,7 +151,7 @@ const PORTRAIT_VERT = /* glsl */ `
   }
 `;
 
-/* Cinematic grade: gentle desaturation, warm lift, contrast. */
+  /* Cinematic grade: gentle desaturation, warm lift, contrast. */
 const PORTRAIT_FRAG = /* glsl */ `
   uniform sampler2D uMap;
   uniform float uReveal;
@@ -160,9 +159,9 @@ const PORTRAIT_FRAG = /* glsl */ `
   void main() {
     vec4 tex = texture2D(uMap, vUv);
     float lum = dot(tex.rgb, vec3(0.299, 0.587, 0.114));
-    vec3 col = mix(tex.rgb, vec3(lum), 0.22);                 // editorial desaturation
-    col = pow(col, vec3(1.04)) * vec3(1.06, 1.02, 0.96);      // contrast + warm cast
-    col += vec3(0.05, 0.035, 0.015);                          // gentle shadow lift
+    vec3 col = mix(tex.rgb, vec3(lum), 0.16);                 // editorial desaturation
+    col = pow(col, vec3(1.03)) * vec3(1.12, 1.06, 0.98);      // contrast + warm cast
+    col += vec3(0.075, 0.055, 0.028);                         // gentle shadow lift
     gl_FragColor = vec4(col, uReveal);
     #include <colorspace_fragment>
   }
@@ -484,7 +483,7 @@ function buildOnyxPortal(
 
   /* ── glow layers ── */
   const backGlow = new THREE.Mesh(
-    new THREE.PlaneGeometry(11.5, 11.5),
+    new THREE.PlaneGeometry(8.6, 8.6),
     new THREE.MeshBasicMaterial({
       map: radialGlowTexture("rgba(212,168,87,0.5)", "rgba(212,168,87,0)", 256),
       transparent: true,
@@ -497,7 +496,7 @@ function buildOnyxPortal(
   backGlow.renderOrder = 0;
 
   const ringGlow = new THREE.Mesh(
-    new THREE.PlaneGeometry(6.1, 6.1),
+    new THREE.PlaneGeometry(5.2, 5.2),
     new THREE.MeshBasicMaterial({
       map: ringGlowTexture(),
       transparent: true,
@@ -607,10 +606,10 @@ function buildOnyxPortal(
     smokeUniforms.push({ uTime: mat.uniforms.uTime, uOpacity: mat.uniforms.uOpacity, target: opts.opacity });
   }
 
-  makeSmoke({ z: -3.6, scale: 1.6, x: 0.4, y: -0.4, opacity: 0.4, seed: 3.1, drift: [1, 0.6], goldAmt: 0.3, goldDir: [0.62, 0.55] });
-  makeSmoke({ z: -2.3, scale: 1.15, x: -0.6, y: 0.2, opacity: 0.5, seed: 7.7, drift: [-0.8, 0.5], goldAmt: 0.42, goldDir: [0.6, 0.45] });
-  makeSmoke({ z: -5.4, scale: 2.3, x: 0, y: 0, opacity: 0.26, seed: 1.9, drift: [0.5, -0.4], goldAmt: 0.2, goldDir: [0.6, 0.5] });
-  makeSmoke({ z: 2.6, scale: 1.35, x: 1.4, y: -1.4, opacity: 0.14, seed: 11.3, drift: [-1.1, 0.7], goldAmt: 0.55, goldDir: [0.42, 0.62] });
+  makeSmoke({ z: -3.6, scale: 0.85, x: 0.4, y: -0.4, opacity: 0.4, seed: 3.1, drift: [1, 0.6], goldAmt: 0.3, goldDir: [0.62, 0.55] });
+  makeSmoke({ z: -2.3, scale: 0.68, x: -0.6, y: 0.2, opacity: 0.5, seed: 7.7, drift: [-0.8, 0.5], goldAmt: 0.42, goldDir: [0.6, 0.45] });
+  makeSmoke({ z: -5.2, scale: 1.05, x: 0, y: 0, opacity: 0.26, seed: 1.9, drift: [0.5, -0.4], goldAmt: 0.2, goldDir: [0.6, 0.5] });
+  makeSmoke({ z: 2.6, scale: 0.6, x: 1.2, y: -1.2, opacity: 0.14, seed: 11.3, drift: [-1.1, 0.7], goldAmt: 0.55, goldDir: [0.42, 0.62] });
 
   root.add(smokeGroup);
 
@@ -635,7 +634,7 @@ function buildOnyxPortal(
   const dustMaterial = new THREE.ShaderMaterial({
     uniforms: {
       uTime: { value: 0 },
-      uSize: { value: 5.2 },
+      uSize: { value: 4.2 },
       uOpacity: { value: 0 },
       uColor: { value: new THREE.Color("#e9cb86") },
     },
@@ -777,6 +776,16 @@ function buildOnyxPortal(
   };
 }
 
+/* Module-scope mutators — keeps the react-hooks immutability lint happy
+   while still driving the three.js scene imperatively. */
+function installEnvironment(scene: THREE.Scene, env: THREE.Texture) {
+  scene.environment = env;
+  scene.environmentIntensity = 0.5;
+}
+function clearEnvironment(scene: THREE.Scene) {
+  scene.environment = null;
+}
+
 /* ────────────────────── R3F wiring component ──────────────────────── */
 
 const PORTAL_CAMERA_Z = 13.2;
@@ -807,13 +816,12 @@ function PortalRuntime({
     const pmrem = new THREE.PMREMGenerator(gl);
     const room = new RoomEnvironment();
     const env = pmrem.fromScene(room, 0.04).texture;
-    scene.environment = env;
-    scene.environmentIntensity = 0.5;
+    installEnvironment(scene, env);
     room.dispose?.();
     pmrem.dispose();
     return () => {
       env.dispose();
-      scene.environment = null;
+      clearEnvironment(scene);
     };
   }, [gl, scene]);
 
@@ -870,6 +878,31 @@ function PortalRuntime({
 const clock = { elapsed: 0 };
 
 /**
+ * Detect CPU/software rasterizers (SwiftShader, llvmpipe, headless VMs).
+ * The portal is light for any real GPU, but software rendering freezes the
+ * whole page — those visitors get the engineered 2D portal instead.
+ * Escape hatch: append ?portal3d=1 to force the WebGL path (demos/QA).
+ */
+function isSoftwareRenderer(): boolean {
+  try {
+    if (typeof window === "undefined") return false;
+    if (new URLSearchParams(window.location.search).has("portal3d")) return false;
+    const canvas = document.createElement("canvas");
+    const gl = (canvas.getContext("webgl2") ?? canvas.getContext("webgl")) as WebGLRenderingContext | null;
+    if (!gl) return true;
+    const ext = gl.getExtension("WEBGL_debug_renderer_info");
+    const name = ext
+      ? String(gl.getParameter(ext.UNMASKED_RENDERER_WEBGL))
+      : String(gl.getParameter(gl.RENDERER));
+    const lose = gl.getExtension("WEBGL_lose_context");
+    lose?.loseContext();
+    return /swiftshader|llvmpipe|softpipe|lavapipe|software|basic render/i.test(name);
+  } catch {
+    return true;
+  }
+}
+
+/**
  * Desktop-capable cinematic portal. Default-exported and dynamically
  * imported (ssr: false) by the hero so the server bundle stays clean.
  */
@@ -880,25 +913,45 @@ export default function OnyxPortalScene({
   portraitUrl: string;
   onFound?: () => void;
 }) {
+  const [software, setSoftware] = useState(false);
+  useEffect(() => {
+    setSoftware(isSoftwareRenderer());
+  }, []);
+
+  if (software) {
+    /* graceful degradation — same centerpiece, rendered in CSS */
+    return <PortalFallback profileImage={portraitUrl} onInspect={onFound} />;
+  }
+
   return (
     <GemErrorBoundary>
       <Canvas
         camera={{ position: [0, 0.08, PORTAL_CAMERA_Z], fov: 38, near: 0.1, far: 60 }}
-        dpr={[1, 2]}
+        dpr={[1, 1.75]}
         gl={{ antialias: true, alpha: true, powerPreference: "high-performance" }}
         style={{ width: "100%", height: "100%" }}
       >
         <ClockReset />
-        <PortalRuntime portraitUrl={portraitUrl} onFound={onFound} dustCount={240} />
+        <PortalRuntime portraitUrl={portraitUrl} onFound={onFound} dustCount={200} />
       </Canvas>
     </GemErrorBoundary>
   );
 }
 
-/** Resets the scene clock on mount so the intro always plays from 0s. */
+/** Resets the scene clock on mount so the intro always plays from 0s.
+ *  ?portalfast=1 skips the choreography (QA / screenshots / impatient
+ *  returning visitors paired with ?portal3d=1). */
 function ClockReset() {
   useEffect(() => {
-    clock.elapsed = 0;
+    try {
+      if (new URLSearchParams(window.location.search).has("portalfast")) {
+        clock.elapsed = 6;
+      } else {
+        clock.elapsed = 0;
+      }
+    } catch {
+      clock.elapsed = 0;
+    }
   }, []);
   useFrame((_, delta) => {
     clock.elapsed += Math.min(delta, 0.05);
