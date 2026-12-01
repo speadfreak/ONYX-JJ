@@ -333,17 +333,19 @@ html.lenis body {
 .gold-sweep {
   background: linear-gradient(
     105deg,
-    #e9cb86 0%,
-    #d4a857 38%,
-    #a67f35 55%,
-    #d4a857 78%,
-    #e9cb86 100%
+    #a67f35 0%,
+    #d4a857 18%,
+    #e9cb86 36%,
+    #fff3d9 50%,
+    #e9cb86 64%,
+    #d4a857 82%,
+    #a67f35 100%
   );
   background-size: 220% 100%;
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
-  animation: jj-sweep-bg 7s linear infinite;
+  animation: jj-sweep-bg 8s linear infinite;
 }
 
 /* Cinematic smoke — deep charcoal veils, gold-kissed, extremely slow */
