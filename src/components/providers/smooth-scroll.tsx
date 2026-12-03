@@ -48,9 +48,14 @@ export function SmoothScroll() {
     });
     lenisInstance = lenis;
 
-    /* One loop for everything: Lenis + cursor + any future subscribers. */
-    const unsub = onyxTicker.add((_time, deltaSec) => {
-      lenis.raf(deltaSec * 1000);
+    /* One loop for everything: Lenis + cursor + any future subscribers.
+       CRITICAL: Lenis.raf expects an ABSOLUTE clock timestamp in ms (the
+       rAF `now`), not a per-frame delta — its internal math derives
+       deltaTime by subtracting the previous timestamp, so feeding it a
+       delta collapses to ~±1ms per frame and scrolling grinds to a
+       stuttering crawl. */
+    const unsub = onyxTicker.add((timeMs) => {
+      lenis.raf(timeMs);
     });
 
     return () => {
