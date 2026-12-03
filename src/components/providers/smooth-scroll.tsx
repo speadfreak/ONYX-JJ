@@ -3,12 +3,17 @@
 import { useEffect } from "react";
 import { usePathname } from "next/navigation";
 import Lenis from "lenis";
-import { gsap } from "gsap";
-import { ScrollTrigger } from "gsap/ScrollTrigger";
+import { onyxTicker } from "@/lib/onyx/ticker";
 
 /**
- * Site-wide smooth inertia scroll (Lenis), wired into GSAP's ticker so
- * ScrollTrigger animations stay perfectly in sync with Lenis frames.
+ * Site-wide smooth inertia scroll (Lenis), driven by the shared Onyx
+ * ticker — the site's single coordinated rAF loop (v6 performance rescue).
+ *
+ * v6 removals:
+ *  - GSAP + ScrollTrigger are gone. Nothing on the site ever used a
+ *    ScrollTrigger animation — the plugin cost real bundle weight and a
+ *    layout recalculation on every route change for nothing.
+ *  - No second rAF loop of our own; Lenis rides the shared ticker.
  *
  * Exports imperative helpers so any component (preloader, mobile menu…)
  * can pause/resume scrolling.
@@ -30,14 +35,7 @@ export function startScroll(): void {
   if (typeof document !== "undefined") document.documentElement.style.overflow = "";
 }
 
-/** Call inside any effect that uses ScrollTrigger. */
-export function registerGsap(): void {
-  if (typeof window !== "undefined") gsap.registerPlugin(ScrollTrigger);
-}
-
 export function SmoothScroll() {
-  const pathname = usePathname();
-
   useEffect(() => {
     const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     if (reduce) return; // native scroll for reduced-motion users
@@ -50,25 +48,17 @@ export function SmoothScroll() {
     });
     lenisInstance = lenis;
 
-    gsap.registerPlugin(ScrollTrigger);
-    lenis.on("scroll", ScrollTrigger.update);
-
-    const raf = (time: number) => lenis.raf(time * 1000);
-    gsap.ticker.add(raf);
-    gsap.ticker.lagSmoothing(0);
+    /* One loop for everything: Lenis + cursor + any future subscribers. */
+    const unsub = onyxTicker.add((_time, deltaSec) => {
+      lenis.raf(deltaSec * 1000);
+    });
 
     return () => {
-      gsap.ticker.remove(raf);
+      unsub();
       lenis.destroy();
       lenisInstance = null;
     };
   }, []);
-
-  // Recalculate scroll-trigger positions after each route change
-  useEffect(() => {
-    const t = setTimeout(() => ScrollTrigger.refresh(), 500);
-    return () => clearTimeout(t);
-  }, [pathname]);
 
   return null;
 }

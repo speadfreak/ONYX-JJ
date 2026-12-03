@@ -3,6 +3,7 @@ import { MotionProvider } from "@/components/providers/motion-provider";
 import { AudioProvider } from "@/components/providers/audio-provider";
 import { SiteHeader } from "@/components/layout/site-header";
 import { SiteFooter } from "@/components/layout/site-footer";
+import { ScrollProgress } from "@/components/layout/scroll-progress";
 import { GrainOverlay } from "@/components/effects/grain-overlay";
 import { CustomCursor } from "@/components/effects/custom-cursor";
 import { Preloader } from "@/components/preloader/preloader";
@@ -40,6 +41,7 @@ export default async function SiteLayout({
     <MotionProvider>
       <AudioProvider enabled={settings.audioEnabled} src={settings.ambientAudio}>
         <SmoothScroll />
+        <ScrollProgress />
         <SiteHeader liveStatus={settings.liveStatus} liveUrl={settings.liveUrl} socials={settings.socials} />
         {children}
         <SiteFooter

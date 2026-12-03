@@ -1,12 +1,18 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { onyxTicker } from "@/lib/onyx/ticker";
 
 /**
  * Custom cursor: a glowing gold dot that tracks 1:1, plus a trailing ring
  * that lerps behind and morphs (scales up, brightens) over interactive
  * elements. Automatically disabled on touch devices and for
  * prefers-reduced-motion users.
+ *
+ * v6 performance rescue:
+ *  - rides the shared Onyx ticker instead of owning a private rAF loop
+ *  - border/background colors are written only when the hover state
+ *    changes, not on every frame
  */
 export function CustomCursor() {
   const dotRef = useRef<HTMLDivElement>(null);
@@ -23,18 +29,20 @@ export function CustomCursor() {
 
     const dot = dotRef.current;
     const ring = ringRef.current;
+    if (!dot || !ring) return;
+
     let x = window.innerWidth / 2;
     let y = window.innerHeight / 2;
     let rx = x;
     let ry = y;
     let hovering = false;
+    let hoverWritten = false;
     let visible = false;
-    let raf = 0;
 
     const onMove = (e: MouseEvent) => {
       x = e.clientX;
       y = e.clientY;
-      if (!visible && dot && ring) {
+      if (!visible) {
         visible = true;
         dot.style.opacity = "1";
         ring.style.opacity = "1";
@@ -47,37 +55,36 @@ export function CustomCursor() {
       );
     };
     const onLeave = () => {
-      if (dot) dot.style.opacity = "0";
-      if (ring) ring.style.opacity = "0";
+      dot.style.opacity = "0";
+      ring.style.opacity = "0";
       visible = false;
     };
 
-    const loop = () => {
-      if (dot && ring) {
-        rx += (x - rx) * 0.16;
-        ry += (y - ry) * 0.16;
-        dot.style.transform = `translate3d(${x}px, ${y}px, 0) translate(-50%, -50%)`;
-        ring.style.transform = `translate3d(${rx}px, ${ry}px, 0) translate(-50%, -50%) scale(${
-          hovering ? 1.9 : 1
-        })`;
+    const unsub = onyxTicker.add(() => {
+      rx += (x - rx) * 0.16;
+      ry += (y - ry) * 0.16;
+      dot.style.transform = `translate3d(${x}px, ${y}px, 0) translate(-50%, -50%)`;
+      ring.style.transform = `translate3d(${rx}px, ${ry}px, 0) translate(-50%, -50%) scale(${
+        hovering ? 1.9 : 1
+      })`;
+      if (hovering !== hoverWritten) {
+        hoverWritten = hovering;
         ring.style.borderColor = hovering
           ? "rgba(212, 168, 87, 0.9)"
           : "rgba(212, 168, 87, 0.45)";
         ring.style.backgroundColor = hovering ? "rgba(212, 168, 87, 0.08)" : "transparent";
       }
-      raf = requestAnimationFrame(loop);
-    };
+    });
 
     window.addEventListener("mousemove", onMove, { passive: true });
     window.addEventListener("mouseover", onOver, { passive: true });
     document.documentElement.addEventListener("mouseleave", onLeave);
-    raf = requestAnimationFrame(loop);
 
     return () => {
+      unsub();
       window.removeEventListener("mousemove", onMove);
       window.removeEventListener("mouseover", onOver);
       document.documentElement.removeEventListener("mouseleave", onLeave);
-      cancelAnimationFrame(raf);
       document.documentElement.classList.remove("jj-cursor-on");
     };
   }, []);

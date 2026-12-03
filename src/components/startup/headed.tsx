@@ -17,7 +17,7 @@ const TRAJECTORIES: readonly Trajectory[] = [
     description:
       "TG's Restaurant ERP — live in Dubai today. Next: multi-branch support and driver routing.",
     status: "Shipped",
-    statusClass: "border-mint/40 bg-mint/10 text-mint",
+    statusClass: "border-gold/40 bg-gold/10 text-gold-light",
   },
   {
     domain: "Education Infra",
@@ -38,7 +38,7 @@ const TRAJECTORIES: readonly Trajectory[] = [
     description:
       "ATTENDX⚡ — piloting in Ethiopian schools. Next: geofenced arrival verification, digital student IDs, predictive attendance-risk analytics.",
     status: "In Pilot",
-    statusClass: "border-mint/40 bg-mint/10 text-mint",
+    statusClass: "border-gold/40 bg-gold/10 text-gold-light",
   },
 ] as const;
 

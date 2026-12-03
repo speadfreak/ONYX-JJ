@@ -17,7 +17,7 @@ const EASE = [0.22, 1, 0.36, 1] as const;
 
 const CATEGORY_TONE: Record<string, string> = {
   "Dev Log": "border-gold/40 bg-gold/10 text-gold",
-  "Trading Insight": "border-mint/40 bg-mint/10 text-mint",
+  "Trading Insight": "border-gold/40 bg-gold/10 text-gold-light",
   "Startup Notes": "border-ice/40 bg-ice/10 text-ice",
 };
 

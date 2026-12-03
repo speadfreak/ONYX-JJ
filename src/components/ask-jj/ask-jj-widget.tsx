@@ -113,7 +113,7 @@ export function AskJJWidget() {
         aria-label={open ? "Close Ask JJ assistant" : "Open Ask JJ assistant"}
         aria-expanded={open}
         data-cursor="hover"
-        className="fixed bottom-5 right-5 z-[82] flex h-13 w-13 items-center justify-center rounded-full border border-gold/50 bg-gradient-to-br from-gold to-gold-dark text-onyx-950 shadow-[0_10px_40px_-8px_rgba(212,168,87,0.55)] transition-transform duration-300 hover:scale-105 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold focus-visible:ring-offset-2 focus-visible:ring-offset-onyx-950 sm:bottom-6 sm:right-6"
+        className="fixed bottom-5 right-5 z-[72] flex h-13 w-13 items-center justify-center rounded-full border border-gold/50 bg-gradient-to-br from-gold to-gold-dark text-onyx-950 shadow-[0_10px_40px_-8px_rgba(212,168,87,0.55)] transition-transform duration-300 hover:scale-105 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold focus-visible:ring-offset-2 focus-visible:ring-offset-onyx-950 sm:bottom-6 sm:right-6"
       >
         <AnimatePresence mode="wait" initial={false}>
           {open ? (
@@ -155,7 +155,7 @@ export function AskJJWidget() {
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.94, y: 10 }}
             transition={{ duration: 0.28, ease: EASE }}
-            className="fixed bottom-[5.5rem] right-4 z-[82] flex h-[min(68vh,540px)] w-[min(92vw,380px)] origin-bottom-right flex-col overflow-hidden rounded-2xl border border-gold/25 bg-onyx-900/95 shadow-[0_30px_90px_-20px_rgba(0,0,0,0.85)] backdrop-blur-xl sm:right-6"
+            className="fixed bottom-[5.5rem] right-4 z-[72] flex h-[min(68vh,540px)] w-[min(92vw,380px)] origin-bottom-right flex-col overflow-hidden rounded-2xl border border-gold/25 bg-onyx-900/95 shadow-[0_30px_90px_-20px_rgba(0,0,0,0.85)] backdrop-blur-xl sm:right-6"
           >
             {/* header */}
             <div className="flex items-center gap-3 border-b border-white/8 bg-onyx-950/60 px-4 py-3.5">
@@ -166,8 +166,8 @@ export function AskJJWidget() {
                 <p className="font-mono text-[11px] font-semibold uppercase tracking-[0.3em] text-gold">Ask JJ</p>
                 <p className="flex items-center gap-1.5 text-[11px] text-muted-foreground">
                   <span className="relative flex h-1.5 w-1.5">
-                    <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-mint opacity-75 [animation-duration:2.4s]" />
-                    <span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-mint" />
+                    <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-gold opacity-75 [animation-duration:2.4s]" />
+                    <span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-gold" />
                   </span>
                   grounded in JJ's own content
                 </p>

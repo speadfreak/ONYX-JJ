@@ -3,7 +3,7 @@
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { ArrowRight, ArrowUpRight } from "lucide-react";
-import { useCallback, useState } from "react";
+import { useCallback, useRef, useState } from "react";
 import { motion, useMotionValue, useSpring } from "framer-motion";
 import { TextSwap } from "@/components/home/text-swap";
 import { PortalFallback } from "@/components/home/portal-fallback";
@@ -74,20 +74,28 @@ export interface HeroProps {
 }
 
 /* ── magnetic pull wrapper for the CTAs ─────────────────────────────── */
+/* v6 perf: the element rect is measured ONCE per hover (pointerenter) and
+   reused for the whole gesture — no getBoundingClientRect on every move. */
 function Magnetic({ children }: { children: React.ReactNode }) {
   const mx = useMotionValue(0);
   const my = useMotionValue(0);
   const x = useSpring(mx, { stiffness: 160, damping: 14, mass: 0.4 });
   const y = useSpring(my, { stiffness: 160, damping: 14, mass: 0.4 });
+  const rect = useRef<DOMRect | null>(null);
   return (
     <motion.div
       style={{ x, y }}
+      onPointerEnter={(e) => {
+        rect.current = e.currentTarget.getBoundingClientRect();
+      }}
       onMouseMove={(e) => {
-        const r = e.currentTarget.getBoundingClientRect();
+        const r = rect.current;
+        if (!r) return;
         mx.set((e.clientX - (r.left + r.width / 2)) * 0.22);
         my.set((e.clientY - (r.top + r.height / 2)) * 0.28);
       }}
       onMouseLeave={() => {
+        rect.current = null;
         mx.set(0);
         my.set(0);
       }}
@@ -118,7 +126,7 @@ export function Hero({ content, media, profileImage, live }: HeroProps) {
      dimmed, as an atmospheric layer. */
   const showVideo = Boolean(media.videoEnabled && media.videoSrc);
 
-  /* ── Easter egg: portal click → reward (chime, prism accent, facts) ── */
+  /* ── Easter egg: portal click → reward (chime, facts, tracking) ── */
   const [rewardOpen, setRewardOpen] = useState(false);
   const [factIndex, setFactIndex] = useState(-1);
   const [justUnlocked, setJustUnlocked] = useState(false);
@@ -126,9 +134,8 @@ export function Hero({ content, media, profileImage, live }: HeroProps) {
   const handlePortalFound = useCallback(() => {
     const exp = useExperience.getState();
     playGemChime(exp.muted);
-    setJustUnlocked(exp.accent !== "prism");
+    setJustUnlocked(!exp.gemUnlocked);
     exp.unlockGem();
-    exp.setAccent("prism");
     void fetch("/api/track", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -142,13 +149,15 @@ export function Hero({ content, media, profileImage, live }: HeroProps) {
   const closeReward = useCallback(() => setRewardOpen(false), []);
   const currentFact = GEM_FACTS[factIndex] ?? GEM_FACTS[0];
 
-  /* line reveal helper — per-character rise from a clipping mask */
+  /* line reveal helper — per-character rise from a clipping mask.
+     v6 perf: no per-character will-change — that pinned ~20 permanent
+     compositor layers for a one-shot intro. */
   const line = (text: string, baseDelay: number, gold: boolean) => (
     <span aria-hidden className="block overflow-hidden pb-[0.08em]">
       {text.split("").map((ch, i) => (
         <motion.span
           key={i}
-          className={`inline-block will-change-transform ${gold ? "gold-sweep" : "text-[#F0EDE6]"}`}
+          className={`inline-block ${gold ? "gold-sweep" : "text-[#F0EDE6]"}`}
           initial={{ y: "112%" }}
           animate={entered ? { y: "0%" } : { y: "112%" }}
           transition={{ duration: 1.0, delay: on * (baseDelay + i * 0.035), ease: EASE }}
@@ -164,6 +173,44 @@ export function Hero({ content, media, profileImage, live }: HeroProps) {
     animate: entered ? { opacity: 1, y: 0 } : { opacity: 0, y: 18 },
     transition: { duration: 0.9, delay: on * delay, ease: EASE, ...extra },
   });
+
+  /* ── the CTA pair — rendered once for desktop (left column) and once
+     for the dedicated mobile composition (below the portal). Pure links,
+     no state — duplication costs nothing. ── */
+  const ctaNodes = (
+    <>
+      <Magnetic>
+        <Link
+          href={content.ctaPrimaryHref}
+          data-cursor="hover"
+          className="group relative inline-flex items-center gap-2.5 overflow-hidden rounded-md bg-gold px-8 py-4 text-sm font-semibold tracking-wide text-onyx-950 transition-all duration-300 hover:bg-gold-light hover:shadow-[0_0_46px_-8px_rgba(212,168,87,0.65)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold focus-visible:ring-offset-2 focus-visible:ring-offset-[#050609]"
+        >
+          <span
+            aria-hidden
+            className="absolute inset-0 -translate-x-full bg-gradient-to-r from-transparent via-white/30 to-transparent transition-transform duration-700 ease-out group-hover:translate-x-full"
+          />
+          <span className="relative">{content.ctaPrimaryLabel}</span>
+          <ArrowRight
+            aria-hidden
+            className="relative h-4 w-4 transition-transform duration-300 group-hover:translate-x-1"
+          />
+        </Link>
+      </Magnetic>
+      <Magnetic>
+        <Link
+          href={content.ctaSecondaryHref}
+          data-cursor="hover"
+          className="group inline-flex items-center gap-2.5 rounded-md border border-white/15 bg-transparent px-8 py-4 text-sm font-semibold tracking-wide text-foreground transition-all duration-300 hover:border-gold/60 hover:bg-gold/[0.06] hover:text-gold-light hover:shadow-[0_0_36px_-14px_rgba(212,168,87,0.4)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold focus-visible:ring-offset-2 focus-visible:ring-offset-[#050609]"
+        >
+          {content.ctaSecondaryLabel}
+          <ArrowUpRight
+            aria-hidden
+            className="h-4 w-4 transition-transform duration-300 group-hover:translate-x-0.5 group-hover:-translate-y-0.5"
+          />
+        </Link>
+      </Magnetic>
+    </>
+  );
 
   return (
     <section
@@ -199,6 +246,8 @@ export function Hero({ content, media, profileImage, live }: HeroProps) {
             <img
               src={media.poster}
               alt=""
+              loading="eager"
+              decoding="async"
               className="h-full w-full scale-110 object-cover opacity-15 blur-[2px]"
             />
           </div>
@@ -287,14 +336,14 @@ export function Hero({ content, media, profileImage, live }: HeroProps) {
                 href={live.url || "#"}
                 target={live.url ? "_blank" : undefined}
                 rel={live.url ? "noreferrer noopener" : undefined}
-                className="flex items-center gap-2 rounded-full border border-mint/40 bg-mint/10 px-3 py-1 backdrop-blur-sm transition-all duration-300 hover:border-mint hover:shadow-[0_0_20px_-4px_rgba(0,229,160,0.6)]"
+                className="flex items-center gap-2 rounded-full border border-gold/40 bg-gold/10 px-3 py-1 transition-colors duration-300 hover:border-gold/70 hover:bg-gold/15"
                 aria-label="JJ is live now — join the stream"
               >
                 <span className="relative flex h-2 w-2">
-                  <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-mint opacity-75" />
-                  <span className="relative inline-flex h-2 w-2 rounded-full bg-mint" />
+                  <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-gold opacity-75" />
+                  <span className="relative inline-flex h-2 w-2 rounded-full bg-gold" />
                 </span>
-                <span className="font-mono text-[10px] font-semibold uppercase tracking-[0.3em] text-mint">
+                <span className="font-mono text-[10px] font-semibold uppercase tracking-[0.3em] text-gold">
                   LIVE
                 </span>
               </a>
@@ -327,48 +376,30 @@ export function Hero({ content, media, profileImage, live }: HeroProps) {
             {content.subheadline}
           </motion.p>
 
-          {/* CTAs */}
+          {/* CTAs — desktop (in-column, editorial bottom line) */}
           <motion.div
             {...fade(T.body + 0.12)}
-            className="mt-10 flex flex-wrap items-center gap-4"
+            className="mt-10 hidden flex-wrap items-center gap-4 lg:flex"
           >
-            <Magnetic>
-              <Link
-                href={content.ctaPrimaryHref}
-                data-cursor="hover"
-                className="group relative inline-flex items-center gap-2.5 overflow-hidden rounded-md bg-gold px-8 py-4 text-sm font-semibold tracking-wide text-onyx-950 transition-all duration-300 hover:bg-gold-light hover:shadow-[0_0_46px_-8px_rgba(212,168,87,0.65)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold focus-visible:ring-offset-2 focus-visible:ring-offset-[#050609]"
-              >
-                <span
-                  aria-hidden
-                  className="absolute inset-0 -translate-x-full bg-gradient-to-r from-transparent via-white/30 to-transparent transition-transform duration-700 ease-out group-hover:translate-x-full"
-                />
-                <span className="relative">{content.ctaPrimaryLabel}</span>
-                <ArrowRight
-                  aria-hidden
-                  className="relative h-4 w-4 transition-transform duration-300 group-hover:translate-x-1"
-                />
-              </Link>
-            </Magnetic>
-            <Magnetic>
-              <Link
-                href={content.ctaSecondaryHref}
-                data-cursor="hover"
-                className="group inline-flex items-center gap-2.5 rounded-md border border-white/15 bg-transparent px-8 py-4 text-sm font-semibold tracking-wide text-foreground transition-all duration-300 hover:border-gold/60 hover:bg-gold/[0.06] hover:text-gold-light hover:shadow-[0_0_36px_-14px_rgba(212,168,87,0.4)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold focus-visible:ring-offset-2 focus-visible:ring-offset-[#050609]"
-              >
-                {content.ctaSecondaryLabel}
-                <ArrowUpRight
-                  aria-hidden
-                  className="h-4 w-4 transition-transform duration-300 group-hover:translate-x-0.5 group-hover:-translate-y-0.5"
-                />
-              </Link>
-            </Magnetic>
+            {ctaNodes}
           </motion.div>
         </div>
 
-        {/* ── RIGHT — THE ONYX PORTAL ── */}
-        <div className="relative order-last mx-auto w-full max-w-[78vw] sm:max-w-[420px] lg:order-none lg:max-w-none">
+        {/* ── THE ONYX PORTAL — full-width scene on desktop, dedicated
+            composition on mobile (name → portal → actions) ── */}
+        <div className="relative order-2 mx-auto w-full max-w-[76vw] sm:max-w-[400px] lg:order-none lg:max-w-none">
           <div className="relative mx-auto aspect-square w-full lg:h-[min(46vw,660px)] lg:w-auto">
-            {showPortal3D ? (
+            {/* The engineered 2D portal ALWAYS renders as the base layer:
+                it is the instant-loading centerpiece on mobile/reduced-motion,
+                and the zero-blank-canvas fallback beneath the WebGL scene on
+                desktop (the canvas fades in over it once the chunk lands). */}
+            <motion.div
+              {...fade(T.james - 0.3)}
+              className="absolute inset-0"
+            >
+              <PortalFallback profileImage={profileImage} onInspect={handlePortalFound} />
+            </motion.div>
+            {showPortal3D && (
               <motion.div
                 initial={{ opacity: 0 }}
                 animate={{ opacity: entered ? 1 : 0 }}
@@ -376,13 +407,6 @@ export function Hero({ content, media, profileImage, live }: HeroProps) {
                 className="absolute -inset-x-14 -inset-y-10 xl:-inset-x-20"
               >
                 <OnyxPortalScene portraitUrl={profileImage} onFound={handlePortalFound} />
-              </motion.div>
-            ) : (
-              <motion.div
-                {...fade(T.james - 0.3)}
-                className="absolute inset-0"
-              >
-                <PortalFallback profileImage={profileImage} onInspect={handlePortalFound} />
               </motion.div>
             )}
           </div>
@@ -406,6 +430,14 @@ export function Hero({ content, media, profileImage, live }: HeroProps) {
             The Onyx Portal — Obsidian Division
           </motion.p>
         </div>
+
+        {/* CTAs — mobile (below the portal, thumb reach) */}
+        <motion.div
+          {...fade(T.body + 0.12)}
+          className="order-3 flex flex-wrap items-center justify-center gap-3.5 pb-4 lg:hidden"
+        >
+          {ctaNodes}
+        </motion.div>
       </div>
 
       {/* ── scroll indicator — minimal, cinematic ── */}

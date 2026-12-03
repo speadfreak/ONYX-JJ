@@ -36,8 +36,8 @@ export const GEM_FACTS: { title: string; body: string }[] = [
     body: "That's why Learnyx exists — AI-powered EHEEE prep, so the next kid in Addis doesn't have to study alone at 2 a.m.",
   },
   {
-    title: "You found the prism",
-    body: "Gold is the signature; mint is the toggle. The third accent — gold breathing into mint — is reserved for people who click strange gems.",
+    title: "You found the onyx",
+    body: "The portal keeps secrets for people who look closer. Every gem click reveals another fact — most visitors never find this room.",
   },
   {
     title: "One mind, two markets",

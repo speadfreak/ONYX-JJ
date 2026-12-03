@@ -53,6 +53,7 @@ const SMOKE_VERT = /* glsl */ `
 `;
 
 const SMOKE_FRAG = /* glsl */ `
+  #define OCTAVES __OCTAVES__
   uniform float uTime;
   uniform float uOpacity;
   uniform float uSeed;
@@ -76,12 +77,12 @@ const SMOKE_FRAG = /* glsl */ `
       u.y
     );
   }
-  /* 3 octaves — tuned for cinematic look at a quarter of the fbm5 cost */
+  /* 2–3 octaves (tiered) — tuned for a cinematic look at a fraction of fbm5 cost */
   float fbm(vec2 p) {
     float v = 0.0;
     float a = 0.55;
     mat2 rot = mat2(0.8, 0.6, -0.6, 0.8);
-    for (int i = 0; i < 3; i++) {
+    for (int i = 0; i < OCTAVES; i++) {
       v += a * noise(p);
       p = rot * p * 2.08 + vec2(3.1, 7.7);
       a *= 0.52;
@@ -151,7 +152,9 @@ const PORTRAIT_VERT = /* glsl */ `
   }
 `;
 
-  /* Cinematic grade: gentle desaturation, warm lift, contrast. */
+  /* Cinematic grade (v6 clarity pass): the heavy desaturation + strong
+     warm cast + shadow lift washed the portrait out. Now a whisper of
+     grade — contrast and detail stay faithful to the original photo. */
 const PORTRAIT_FRAG = /* glsl */ `
   uniform sampler2D uMap;
   uniform float uReveal;
@@ -159,9 +162,9 @@ const PORTRAIT_FRAG = /* glsl */ `
   void main() {
     vec4 tex = texture2D(uMap, vUv);
     float lum = dot(tex.rgb, vec3(0.299, 0.587, 0.114));
-    vec3 col = mix(tex.rgb, vec3(lum), 0.16);                 // editorial desaturation
-    col = pow(col, vec3(1.03)) * vec3(1.12, 1.06, 0.98);      // contrast + warm cast
-    col += vec3(0.075, 0.055, 0.028);                         // gentle shadow lift
+    vec3 col = mix(tex.rgb, vec3(lum), 0.05);                 // whisper of editorial desaturation
+    col = pow(col, vec3(1.02)) * vec3(1.06, 1.02, 0.985);     // gentle contrast + faint warmth
+    col += vec3(0.03, 0.025, 0.018);                          // whisper of shadow lift
     gl_FragColor = vec4(col, uReveal);
     #include <colorspace_fragment>
   }
@@ -172,7 +175,7 @@ const VIGNETTE_FRAG = /* glsl */ `
   varying vec2 vUv;
   void main() {
     float r = length(vUv - 0.5) * 2.0;
-    float a = smoothstep(0.52, 1.0, r) * uOpacity;
+    float a = smoothstep(0.62, 1.02, r) * uOpacity;
     gl_FragColor = vec4(vec3(0.016, 0.02, 0.03), a);
     #include <colorspace_fragment>
   }
@@ -326,7 +329,8 @@ interface PortalHandles {
 function buildOnyxPortal(
   portraitTexture: THREE.Texture,
   dustCount: number,
-  camera: THREE.Camera
+  camera: THREE.Camera,
+  smokeOctaves = 3
 ): PortalHandles {
   const root = new THREE.Group();
 
@@ -542,7 +546,7 @@ function buildOnyxPortal(
         new THREE.MeshBasicMaterial({
           map: markerGlowTex,
           transparent: true,
-          opacity: 0.8,
+          opacity: 0.55,
           blending: THREE.AdditiveBlending,
           depthWrite: false,
         })
@@ -558,7 +562,7 @@ function buildOnyxPortal(
   }
 
   const orbital1 = makeOrbital(3.88, 0.02, new THREE.Euler(1.22, 0, 0.22), 3, 0.3);
-  const orbital2 = makeOrbital(4.38, 0.013, new THREE.Euler(-1.08, 0.14, -0.5), 2, -0.21);
+  const orbital2 = makeOrbital(4.52, 0.013, new THREE.Euler(-1.08, 0.14, -0.5), 2, -0.21);
   const orbital3 = makeOrbital(4.06, 0.03, new THREE.Euler(0.28, 0.95, 0.1), 0, 0.07, Math.PI * 0.62);
 
   /* ── assemble the portal ── */
@@ -593,7 +597,7 @@ function buildOnyxPortal(
         uGoldDir: { value: new THREE.Vector2(...opts.goldDir) },
       },
       vertexShader: SMOKE_VERT,
-      fragmentShader: SMOKE_FRAG,
+      fragmentShader: SMOKE_FRAG.replace("__OCTAVES__", String(smokeOctaves)),
       transparent: true,
       depthWrite: false,
       side: THREE.DoubleSide,
@@ -608,7 +612,10 @@ function buildOnyxPortal(
 
   makeSmoke({ z: -3.6, scale: 0.85, x: 0.4, y: -0.4, opacity: 0.4, seed: 3.1, drift: [1, 0.6], goldAmt: 0.3, goldDir: [0.62, 0.55] });
   makeSmoke({ z: -2.3, scale: 0.68, x: -0.6, y: 0.2, opacity: 0.5, seed: 7.7, drift: [-0.8, 0.5], goldAmt: 0.42, goldDir: [0.6, 0.45] });
-  makeSmoke({ z: -5.2, scale: 1.05, x: 0, y: 0, opacity: 0.26, seed: 1.9, drift: [0.5, -0.4], goldAmt: 0.2, goldDir: [0.6, 0.5] });
+  /* the deepest veil only earns its pixels on the high tier */
+  if (smokeOctaves >= 3) {
+    makeSmoke({ z: -5.2, scale: 1.05, x: 0, y: 0, opacity: 0.26, seed: 1.9, drift: [0.5, -0.4], goldAmt: 0.2, goldDir: [0.6, 0.5] });
+  }
   makeSmoke({ z: 2.6, scale: 0.6, x: 1.2, y: -1.2, opacity: 0.14, seed: 11.3, drift: [-1.1, 0.7], goldAmt: 0.55, goldDir: [0.42, 0.62] });
 
   root.add(smokeGroup);
@@ -665,9 +672,9 @@ function buildOnyxPortal(
 
     /* glows */
     const backGlowMat = backGlow.material as THREE.MeshBasicMaterial;
-    backGlowMat.opacity = easeOutCubic(glowK) * (0.42 + Math.sin(e * 0.6) * 0.07);
+    backGlowMat.opacity = easeOutCubic(glowK) * (0.38 + Math.sin(e * 0.6) * 0.06);
     const ringGlowMat = ringGlow.material as THREE.MeshBasicMaterial;
-    ringGlowMat.opacity = easeOutCubic(portalK) * (0.34 + Math.sin(e * 0.8 + 1.2) * 0.06);
+    ringGlowMat.opacity = easeOutCubic(portalK) * (0.24 + Math.sin(e * 0.8 + 1.2) * 0.05);
 
     /* smoke */
     for (const s of smokeUniforms) {
@@ -690,7 +697,7 @@ function buildOnyxPortal(
     vignette.position.z = portrait.position.z + 0.002;
     streak.position.z = portrait.position.z + 0.005;
     portraitMaterial.uniforms.uReveal.value = pEase;
-    vignetteMaterial.uniforms.uOpacity.value = pEase * 0.85;
+    vignetteMaterial.uniforms.uOpacity.value = pEase * 0.5;
     const streakMat = streak.material as THREE.MeshBasicMaterial;
     const streakCycle = (e * 0.3) % 3.4;
     streak.position.x = streakCycle - 1.7;
@@ -699,7 +706,7 @@ function buildOnyxPortal(
 
     /* inscription counter-rotation */
     inscription.rotation.z = -e * 0.03;
-    inscriptionMaterial.uniforms.uOpacity.value = easeOutCubic(inscriptionK) * 0.6;
+    inscriptionMaterial.uniforms.uOpacity.value = easeOutCubic(inscriptionK) * 0.42;
 
     /* orbitals */
     const oEase = easeOutBack(orbitalK);
@@ -785,19 +792,53 @@ function installEnvironment(scene: THREE.Scene, env: THREE.Texture) {
 function clearEnvironment(scene: THREE.Scene) {
   scene.environment = null;
 }
+/** Module-scope GPU tweak — sharpens a texture at the renderer's max
+ *  anisotropic filtering level (crisp portrait detail at grazing angles). */
+function applyTextureAnisotropy(
+  tex: THREE.Texture,
+  gl: THREE.WebGLRenderer,
+  cap: number
+) {
+  tex.anisotropy = Math.min(cap, gl.capabilities.getMaxAnisotropy());
+  tex.needsUpdate = true;
+}
 
 /* ────────────────────── R3F wiring component ──────────────────────── */
 
 const PORTAL_CAMERA_Z = 13.2;
 
+/* ── Quality system (v6) ─────────────────────────────────────────────
+   HIGH      — capable desktops: full 3-octave smoke, 160 dust, dpr ≤1.75
+   BALANCED  — modest hardware: 2-octave smoke, 110 dust, dpr ≤1.5
+   Everything below that (phones, reduced-motion, software rasterizers)
+   never reaches this file — the hero renders the engineered 2D portal. */
+interface PortalQuality {
+  dpr: [number, number];
+  dustCount: number;
+  smokeOctaves: number;
+}
+
+function detectPortalQuality(): PortalQuality {
+  if (typeof window === "undefined") {
+    return { dpr: [1, 1.5], dustCount: 110, smokeOctaves: 2 };
+  }
+  const cores = navigator.hardwareConcurrency ?? 8;
+  const mem = (navigator as Navigator & { deviceMemory?: number }).deviceMemory ?? 8;
+  const wide = window.innerWidth >= 1024;
+  const high = cores >= 6 && mem >= 6 && wide;
+  return high
+    ? { dpr: [1, 1.75], dustCount: 160, smokeOctaves: 3 }
+    : { dpr: [1, 1.5], dustCount: 110, smokeOctaves: 2 };
+}
+
 function PortalRuntime({
   portraitUrl,
   onFound,
-  dustCount,
+  quality,
 }: {
   portraitUrl: string;
   onFound?: () => void;
-  dustCount: number;
+  quality: PortalQuality;
 }) {
   const { camera, scene, gl } = useThree();
   const [texture] = useState(() => {
@@ -807,8 +848,9 @@ function PortalRuntime({
   });
 
   const handles = useMemo(
-    () => buildOnyxPortal(texture, dustCount, camera),
-    [texture, dustCount, camera]
+    () =>
+      buildOnyxPortal(texture, quality.dustCount, camera, quality.smokeOctaves),
+    [texture, quality.dustCount, quality.smokeOctaves, camera]
   );
 
   /* environment for physically convincing metals (offline-safe) */
@@ -824,6 +866,11 @@ function PortalRuntime({
       clearEnvironment(scene);
     };
   }, [gl, scene]);
+
+  /* sharpen the portrait: max anisotropy = crisp detail at grazing angles */
+  useEffect(() => {
+    applyTextureAnisotropy(texture, gl, 8);
+  }, [gl, texture]);
 
   /* cover-fit the portrait once its real dimensions are known */
   useEffect(() => {
@@ -853,8 +900,25 @@ function PortalRuntime({
 
   useEffect(() => () => handles.dispose(), [handles]);
 
+  /* ONE useFrame subscriber (v6): the scene clock and the update previously
+     lived in two separate subscribers — now a single callback advances time
+     and drives the choreography. */
+  const clockRef = useRef(0);
+  useEffect(() => {
+    /* ?portalfast=1 skips the choreography (QA / screenshots). */
+    try {
+      clockRef.current = new URLSearchParams(window.location.search).has("portalfast")
+        ? 6
+        : 0;
+    } catch {
+      clockRef.current = 0;
+    }
+  }, []);
+
   useFrame((_, delta) => {
-    handles.update(clock.elapsed, delta);
+    const dt = Math.min(delta, 0.05);
+    clockRef.current += dt;
+    handles.update(clockRef.current, dt);
   });
 
   return (
@@ -871,11 +935,6 @@ function PortalRuntime({
     />
   );
 }
-
-/* A module-level clock: scene time starts at the first rendered frame and
-   drives the intro timeline continuously (pauses are irrelevant — ramps are
-   absolute). Elapsed accumulates only while frames run. */
-const clock = { elapsed: 0 };
 
 /**
  * Detect CPU/software rasterizers (SwiftShader, llvmpipe, headless VMs).
@@ -905,6 +964,12 @@ function isSoftwareRenderer(): boolean {
 /**
  * Desktop-capable cinematic portal. Default-exported and dynamically
  * imported (ssr: false) by the hero so the server bundle stays clean.
+ *
+ * v6 performance rescue — the renderer now SLEEPS:
+ *  - frameloop flips to "never" while the portal is scrolled off-screen
+ *    (IntersectionObserver) or the tab is hidden (visibilitychange);
+ *    the canvas keeps its last painted frame — never goes blank
+ *  - capability-based quality tiers (dpr, dust count, smoke octaves)
  */
 export default function OnyxPortalScene({
   portraitUrl,
@@ -914,8 +979,41 @@ export default function OnyxPortalScene({
   onFound?: () => void;
 }) {
   const [software, setSoftware] = useState(false);
+  const [running, setRunning] = useState(true);
+  const [quality] = useState<PortalQuality>(detectPortalQuality);
+  const containerRef = useRef<HTMLDivElement>(null);
+
   useEffect(() => {
     setSoftware(isSoftwareRenderer());
+  }, []);
+
+  /* Sleep when the hero leaves the viewport or the tab is hidden. */
+  useEffect(() => {
+    const el = containerRef.current;
+    if (!el) return;
+    let visible = true;
+    let tabVisible = !document.hidden;
+    const apply = () => setRunning(visible && tabVisible);
+
+    const io = new IntersectionObserver(
+      ([entry]) => {
+        visible = entry.isIntersecting;
+        apply();
+      },
+      { threshold: 0.02 }
+    );
+    io.observe(el);
+
+    const onVisibility = () => {
+      tabVisible = !document.hidden;
+      apply();
+    };
+    document.addEventListener("visibilitychange", onVisibility);
+
+    return () => {
+      io.disconnect();
+      document.removeEventListener("visibilitychange", onVisibility);
+    };
   }, []);
 
   if (software) {
@@ -925,36 +1023,21 @@ export default function OnyxPortalScene({
 
   return (
     <GemErrorBoundary>
-      <Canvas
-        camera={{ position: [0, 0.08, PORTAL_CAMERA_Z], fov: 38, near: 0.1, far: 60 }}
-        dpr={[1, 1.75]}
-        gl={{ antialias: true, alpha: true, powerPreference: "high-performance" }}
-        style={{ width: "100%", height: "100%" }}
-      >
-        <ClockReset />
-        <PortalRuntime portraitUrl={portraitUrl} onFound={onFound} dustCount={200} />
-      </Canvas>
+      <div ref={containerRef} className="h-full w-full">
+        <Canvas
+          camera={{ position: [0, 0.08, PORTAL_CAMERA_Z], fov: 38, near: 0.1, far: 60 }}
+          dpr={quality.dpr}
+          frameloop={running ? "always" : "never"}
+          gl={{ antialias: true, alpha: true, powerPreference: "high-performance" }}
+          style={{ width: "100%", height: "100%" }}
+        >
+          <PortalRuntime
+            portraitUrl={portraitUrl}
+            onFound={onFound}
+            quality={quality}
+          />
+        </Canvas>
+      </div>
     </GemErrorBoundary>
   );
-}
-
-/** Resets the scene clock on mount so the intro always plays from 0s.
- *  ?portalfast=1 skips the choreography (QA / screenshots / impatient
- *  returning visitors paired with ?portal3d=1). */
-function ClockReset() {
-  useEffect(() => {
-    try {
-      if (new URLSearchParams(window.location.search).has("portalfast")) {
-        clock.elapsed = 6;
-      } else {
-        clock.elapsed = 0;
-      }
-    } catch {
-      clock.elapsed = 0;
-    }
-  }, []);
-  useFrame((_, delta) => {
-    clock.elapsed += Math.min(delta, 0.05);
-  });
-  return null;
 }

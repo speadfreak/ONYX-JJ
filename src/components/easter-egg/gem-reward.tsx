@@ -139,7 +139,7 @@ export function GemReward({
 
             <p className="mt-4 border-t border-white/8 pt-3 font-mono text-[10px] uppercase tracking-[0.2em] text-muted-foreground/80">
               {showUnlockNote ? (
-                <span className="text-mint">Prism accent unlocked for this session</span>
+                <span className="text-gold">Onyx secret found — welcome to the inner circle</span>
               ) : (
                 <>
                   Gem fact {factNumber} / {totalFacts} — click the gem again for another

@@ -52,14 +52,14 @@ export function FooterClock({ liveStatus, liveUrl }: { liveStatus: boolean; live
           href={liveUrl || "#"}
           target={liveUrl ? "_blank" : undefined}
           rel={liveUrl ? "noreferrer noopener" : undefined}
-          className="flex items-center gap-2 rounded-full border border-mint/40 bg-mint/10 px-3 py-1 backdrop-blur-sm transition-all duration-300 hover:border-mint hover:shadow-[0_0_20px_-4px_rgba(0,229,160,0.6)]"
+          className="flex items-center gap-2 rounded-full border border-gold/40 bg-gold/10 px-3 py-1 transition-colors duration-300 hover:border-gold/70 hover:bg-gold/15"
           aria-label="JJ is live now — join the stream"
         >
           <span className="relative flex h-2 w-2">
-            <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-mint opacity-75" />
-            <span className="relative inline-flex h-2 w-2 rounded-full bg-mint" />
+            <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-gold opacity-75" />
+            <span className="relative inline-flex h-2 w-2 rounded-full bg-gold" />
           </span>
-          <span className="font-mono text-[10px] font-semibold uppercase tracking-[0.3em] text-mint">
+          <span className="font-mono text-[10px] font-semibold uppercase tracking-[0.3em] text-gold">
             LIVE
           </span>
         </a>

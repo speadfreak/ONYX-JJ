@@ -53,7 +53,7 @@ export function PortraitIntro({ profileImage }: { profileImage?: string }) {
               sizes="(min-width: 1024px) 448px, 90vw"
               className="-scale-y-100 object-cover blur-[2px]"
             />
-            <div className="absolute inset-0 bg-mint/15 mix-blend-screen" />
+            <div className="absolute inset-0 bg-gold/15 mix-blend-screen" />
           </div>
 
           <p className="mt-5 text-center font-mono text-[10px] uppercase tracking-[0.35em] text-muted-foreground">

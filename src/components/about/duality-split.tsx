@@ -153,7 +153,7 @@ function DevContent({ reduce }: { reduce: boolean }) {
         01 — The Developer
       </p>
       <h3 className="mt-4 font-display text-4xl font-semibold leading-[1.05] tracking-tight text-foreground sm:text-5xl [@media(max-height:780px)]:mt-3 [@media(max-height:780px)]:text-3xl">
-        The <span className="text-mint">Builder</span>.
+        The <span className="text-gold-light">Builder</span>.
       </h3>
       <div className="mt-7 max-w-xl [@media(max-height:780px)]:mt-4">
         <TerminalCard />

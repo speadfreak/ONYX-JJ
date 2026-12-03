@@ -4,7 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { AnimatePresence, motion } from "framer-motion";
-import { ChevronDown } from "lucide-react";
+import { ChevronDown, Command } from "lucide-react";
 import { MuteToggle } from "@/components/layout/mute-toggle";
 import { TextilePattern } from "@/components/effects/textile-pattern";
 import { stopScroll, startScroll } from "@/components/providers/smooth-scroll";
@@ -39,6 +39,9 @@ function GemMark({ className }: { className?: string }) {
 /**
  * Real LIVE badge — driven by /admin/settings (liveStatus), polled every 30s
  * so it appears/disappears within seconds of JJ toggling it.
+ *
+ * v6 brand ruling: champagne gold, not mint. The badge is brand chrome and
+ * JJ ONYX speaks obsidian + gold + ivory only.
  */
 function LiveBadge({ initial }: { initial: { liveStatus: boolean; liveUrl: string } }) {
   const [live, setLive] = useState(initial.liveStatus);
@@ -48,6 +51,9 @@ function LiveBadge({ initial }: { initial: { liveStatus: boolean; liveUrl: strin
     let cancelled = false;
     const poll = async () => {
       try {
+        /* Skip the poll entirely while the tab is hidden — background
+           tabs shouldn't burn network requests every 30s. */
+        if (document.hidden) return;
         const res = await fetch("/api/public/settings", { cache: "no-store" });
         const data = (await res.json()) as { ok: boolean; liveStatus?: boolean; liveUrl?: string };
         if (!cancelled && data.ok) {
@@ -73,13 +79,13 @@ function LiveBadge({ initial }: { initial: { liveStatus: boolean; liveUrl: strin
       target={url ? "_blank" : undefined}
       rel={url ? "noreferrer noopener" : undefined}
       aria-label="JJ is live — join the stream"
-      className="group flex items-center gap-2 rounded-full border border-mint/40 bg-mint/10 py-1.5 pl-2.5 pr-3 backdrop-blur-sm transition-all duration-300 hover:border-mint hover:shadow-[0_0_20px_-4px_rgba(0,229,160,0.6)]"
+      className="group flex items-center gap-2 rounded-full border border-gold/40 bg-gold/10 py-1.5 pl-2.5 pr-3 transition-colors duration-300 hover:border-gold/70 hover:bg-gold/15"
     >
       <span className="relative flex h-2 w-2">
-        <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-mint opacity-75" />
-        <span className="relative inline-flex h-2 w-2 rounded-full bg-mint" />
+        <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-gold opacity-75" />
+        <span className="relative inline-flex h-2 w-2 rounded-full bg-gold" />
       </span>
-      <span className="font-mono text-[10px] font-semibold uppercase tracking-[0.3em] text-mint">
+      <span className="font-mono text-[10px] font-semibold uppercase tracking-[0.3em] text-gold">
         LIVE
       </span>
     </a>
@@ -101,11 +107,22 @@ export function SiteHeader({
   const [moreOpen, setMoreOpen] = useState(false);
   const moreRef = useRef<HTMLDivElement>(null);
 
+  /* v6: the 40px scroll threshold is watched by an IntersectionObserver
+     sentinel instead of a scroll event handler — zero main-thread work
+     while scrolling, and the glass panel state can never get stale. */
   useEffect(() => {
-    const onScroll = () => setScrolled(window.scrollY > 40);
-    onScroll();
-    window.addEventListener("scroll", onScroll, { passive: true });
-    return () => window.removeEventListener("scroll", onScroll);
+    const sentinel = document.createElement("div");
+    sentinel.style.cssText = "position:absolute;top:40px;left:0;width:1px;height:1px;pointer-events:none;";
+    document.body.appendChild(sentinel);
+    const io = new IntersectionObserver(
+      ([entry]) => setScrolled(!entry.isIntersecting),
+      { rootMargin: "-1px 0px 0px 0px" }
+    );
+    io.observe(sentinel);
+    return () => {
+      io.disconnect();
+      sentinel.remove();
+    };
   }, []);
 
   // Close the overlay on navigation
@@ -133,11 +150,26 @@ export function SiteHeader({
     return () => startScroll();
   }, [open]);
 
+  // Focus management for the fullscreen menu
+  const menuRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!open) return;
+    const previous = document.activeElement as HTMLElement | null;
+    const menu = menuRef.current;
+    menu?.querySelector<HTMLElement>("a, button")?.focus();
+    return () => previous?.focus?.();
+  }, [open]);
+
   const isActive = useCallback(
     (href: string) => (href === "/" ? pathname === "/" : pathname.startsWith(href)),
     [pathname]
   );
   const moreActive = MORE.some((m) => isActive(m.href));
+
+  const openCommandCenter = useCallback(() => {
+    setOpen(false);
+    window.dispatchEvent(new CustomEvent("jj:command-palette"));
+  }, []);
 
   return (
     <>
@@ -273,71 +305,139 @@ export function SiteHeader({
         </div>
       </motion.header>
 
-      {/* ── Fullscreen mobile menu overlay ─────────────────────── */}
+      {/* ── ONYX MOBILE MENU — a premium application surface ────────────── */}
       <AnimatePresence>
         {open && (
           <motion.div
             key="mobile-menu"
+            ref={menuRef}
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            transition={{ duration: 0.35 }}
+            transition={{ duration: 0.3 }}
             className="fixed inset-0 z-[75] flex flex-col overflow-y-auto bg-onyx-950/[0.985] backdrop-blur-xl lg:hidden"
             role="dialog"
             aria-modal="true"
             aria-label="Site menu"
           >
             <TextilePattern className="opacity-20 [mask-image:radial-gradient(ellipse_at_center,black,transparent_80%)]" />
-            <nav aria-label="Mobile" className="relative flex flex-1 flex-col justify-center gap-1 px-8 py-24">
-              {[...NAV, ...MORE].map((item, i) => {
-                const active = isActive(item.href);
-                return (
-                  <motion.div
-                    key={item.href}
-                    initial={{ opacity: 0, y: 34 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    exit={{ opacity: 0, y: 20 }}
-                    transition={{ delay: 0.08 + i * 0.055, duration: 0.55, ease: [0.22, 1, 0.36, 1] }}
-                  >
-                    <Link
-                      href={item.href}
-                      aria-current={active ? "page" : undefined}
-                      className={cn(
-                        "group flex items-baseline gap-4 py-2.5 font-display text-[2.4rem] font-semibold tracking-tight transition-colors duration-300",
-                        active ? "gold-text" : "text-foreground hover:text-gold",
-                        i >= NAV.length && "text-[1.7rem] text-foreground/70"
-                      )}
+
+            {/* Menu header — brand echo */}
+            <div className="relative flex items-center justify-between px-6 pb-2 pt-[calc(1.25rem+env(safe-area-inset-top))]">
+              <span className="font-mono text-[10px] uppercase tracking-[0.4em] text-gold/70">
+                Navigation
+              </span>
+              <span className="font-mono text-[10px] uppercase tracking-[0.3em] text-muted-foreground/60">
+                JJ Onyx
+              </span>
+            </div>
+
+            <nav aria-label="Mobile" className="relative flex flex-1 flex-col px-6 py-4">
+              {/* Primary destinations */}
+              <div className="flex flex-col">
+                {NAV.map((item, i) => {
+                  const active = isActive(item.href);
+                  return (
+                    <motion.div
+                      key={item.href}
+                      initial={{ opacity: 0, y: 26 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      exit={{ opacity: 0, y: 16 }}
+                      transition={{ delay: 0.05 + i * 0.045, duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
                     >
-                      <span className="font-mono text-xs tracking-[0.3em] text-gold/60">
-                        {String(i + 1).padStart(2, "0")}
-                      </span>
-                      {item.label}
-                    </Link>
-                  </motion.div>
-                );
-              })}
+                      <Link
+                        href={item.href}
+                        aria-current={active ? "page" : undefined}
+                        className={cn(
+                          "group flex min-h-[60px] items-center justify-between border-b border-white/5 font-display text-[2.1rem] font-semibold tracking-tight transition-colors duration-300 active:text-gold-light",
+                          active ? "gold-text" : "text-foreground"
+                        )}
+                      >
+                        <span className="flex items-baseline gap-4">
+                          <span className="font-mono text-[0.65rem] tracking-[0.3em] text-gold/60">
+                            {String(i + 1).padStart(2, "0")}
+                          </span>
+                          {item.label}
+                        </span>
+                        {active ? (
+                          <span aria-hidden className="h-2 w-2 rotate-45 bg-gold shadow-[0_0_10px_rgba(212,168,87,0.9)]" />
+                        ) : (
+                          <span aria-hidden className="h-px w-6 bg-white/15 transition-all duration-300 group-active:bg-gold" />
+                        )}
+                      </Link>
+                    </motion.div>
+                  );
+                })}
+              </div>
+
+              {/* Secondary pages — quieter, compact */}
+              <div className="mt-7">
+                <p className="mb-2 font-mono text-[10px] uppercase tracking-[0.4em] text-muted-foreground/70">
+                  More
+                </p>
+                <div className="flex flex-col">
+                  {MORE.map((item, i) => {
+                    const active = isActive(item.href);
+                    return (
+                      <motion.div
+                        key={item.href}
+                        initial={{ opacity: 0, y: 18 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        exit={{ opacity: 0 }}
+                        transition={{ delay: 0.35 + i * 0.05, duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
+                      >
+                        <Link
+                          href={item.href}
+                          aria-current={active ? "page" : undefined}
+                          className={cn(
+                            "flex min-h-[52px] items-center justify-between rounded-lg px-1 transition-colors duration-200 active:bg-gold/10",
+                            active ? "text-gold" : "text-foreground/75"
+                          )}
+                        >
+                          <span className="text-[15px] font-medium uppercase tracking-[0.16em]">{item.label}</span>
+                          <span className="font-mono text-[10px] lowercase tracking-[0.1em] text-muted-foreground">
+                            {item.hint}
+                          </span>
+                        </Link>
+                      </motion.div>
+                    );
+                  })}
+                </div>
+              </div>
             </nav>
+
+            {/* Command Center + socials — anchored at the bottom, thumb reach */}
             <motion.div
               initial={{ opacity: 0, y: 24 }}
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0 }}
-              transition={{ delay: 0.5, duration: 0.5 }}
-              className="relative flex flex-wrap items-center justify-between gap-4 border-t border-white/8 px-8 py-6"
+              transition={{ delay: 0.45, duration: 0.5 }}
+              className="relative mt-auto border-t border-white/8 px-6 pb-[calc(1.5rem+env(safe-area-inset-bottom))] pt-5"
             >
-              <div className="flex gap-5">
-                {socials.map((s) => (
-                  <a
-                    key={s.label}
-                    href={s.href}
-                    className="text-xs uppercase tracking-[0.22em] text-muted-foreground transition-colors hover:text-gold"
-                  >
-                    {s.label}
-                  </a>
-                ))}
+              <button
+                type="button"
+                onClick={openCommandCenter}
+                className="flex min-h-[52px] w-full items-center justify-center gap-3 rounded-xl border border-gold/40 bg-gold/[0.07] font-mono text-xs uppercase tracking-[0.3em] text-gold transition-colors duration-200 active:bg-gold/20"
+              >
+                <Command className="h-4 w-4" aria-hidden />
+                Command Center
+              </button>
+              <div className="mt-5 flex flex-wrap items-center justify-between gap-3">
+                <div className="flex gap-5">
+                  {socials.map((s) => (
+                    <a
+                      key={s.label}
+                      href={s.href}
+                      className="min-h-[44px] leading-[44px] text-xs uppercase tracking-[0.22em] text-muted-foreground transition-colors active:text-gold"
+                    >
+                      {s.label}
+                    </a>
+                  ))}
+                </div>
+                <p className="font-mono text-[10px] uppercase tracking-[0.3em] text-gold/60">
+                  Builder · Trader · Storyteller
+                </p>
               </div>
-              <p className="font-mono text-[10px] uppercase tracking-[0.3em] text-gold/60">
-                Builder · Trader · Storyteller
-              </p>
             </motion.div>
           </motion.div>
         )}

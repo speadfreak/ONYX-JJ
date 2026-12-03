@@ -16,13 +16,13 @@ const CHAR_MS = 18;
 const LINE_DELAY = 500;
 
 const SCRIPT = [
-  { cmd: "whoami", out: "joseph.james — fullstack engineer", outClass: "text-mint" },
+  { cmd: "whoami", out: "joseph.james — fullstack engineer", outClass: "text-gold-light" },
   {
     cmd: "cat stack.txt",
     out: "TypeScript · React · Node · PostgreSQL · Convex · Socket.IO",
     outClass: "text-foreground/70",
   },
-  { cmd: "uptime", out: "shipping since 16 — no days off", outClass: "text-mint" },
+  { cmd: "uptime", out: "shipping since 16 — no days off", outClass: "text-gold-light" },
 ] as const;
 
 type Token = { text: string; kind: "cmd" | "out"; outClass?: string };
@@ -100,7 +100,7 @@ export function TerminalCard({ className }: { className?: string }) {
       <div className="relative flex items-center gap-2 border-b border-white/10 bg-white/[0.03] px-4 py-2.5">
         <span className="h-2.5 w-2.5 rounded-full bg-[#E5484D]/70" />
         <span className="h-2.5 w-2.5 rounded-full bg-gold/70" />
-        <span className="h-2.5 w-2.5 rounded-full bg-mint/70" />
+        <span className="h-2.5 w-2.5 rounded-full bg-gold/70" />
         <span className="absolute left-1/2 -translate-x-1/2 text-[10px] tracking-[0.3em] text-muted-foreground">
           jj@onyx:~
         </span>

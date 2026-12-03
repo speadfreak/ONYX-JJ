@@ -89,7 +89,7 @@ export function ContactForm() {
           className="flex min-h-[26rem] flex-col items-center justify-center gap-4 text-center"
           role="status"
         >
-          <CheckCircle2 className="h-10 w-10 text-mint" aria-hidden />
+          <CheckCircle2 className="h-10 w-10 text-gold" aria-hidden />
           <p className="font-display text-2xl font-semibold text-foreground">
             Message received.
           </p>

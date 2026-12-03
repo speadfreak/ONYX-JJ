@@ -149,29 +149,19 @@ html.lenis body {
   overflow: hidden;
 }
 
-/* ── Film grain overlay (animated noise so black never reads flat) ───── */
+/* ── Film grain overlay (STATIC — zero per-frame cost) ──────────────── */
+/* v6 perf rewrite: the animated fullscreen grain with mix-blend-mode
+   recomposited every pixel on the page every frame. A static tiled grain
+   is cached by the compositor and costs nothing after first paint while
+   keeping the same filmic texture. */
 .jj-grain {
   position: fixed;
-  inset: -100%;
+  inset: 0;
   z-index: 80;
   pointer-events: none;
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='240' height='240' filter='url(%23n)'/%3E%3C/svg%3E");
+  background-repeat: repeat;
   opacity: 0.05;
-  mix-blend-mode: overlay;
-  animation: jj-grain-shift 9s steps(10) infinite;
-  will-change: transform;
-}
-@keyframes jj-grain-shift {
-  0%, 100% { transform: translate(0, 0); }
-  10% { transform: translate(-3%, -6%); }
-  20% { transform: translate(-8%, 3%); }
-  30% { transform: translate(5%, -8%); }
-  40% { transform: translate(-3%, 9%); }
-  50% { transform: translate(-8%, -4%); }
-  60% { transform: translate(7%, 0%); }
-  70% { transform: translate(0%, 7%); }
-  80% { transform: translate(2%, 10%); }
-  90% { transform: translate(-7%, 4%); }
 }
 
 /* ── Ethiopian/Nigerian textile-inspired abstract linework ───────────── */
@@ -184,9 +174,7 @@ html.lenis body {
 .jj-mesh-blob {
   position: absolute;
   border-radius: 9999px;
-  filter: blur(90px);
-  opacity: 0.12;
-  will-change: transform;
+  opacity: 0.14;
   animation: jj-mesh-drift 24s ease-in-out infinite alternate;
 }
 .jj-mesh-a {
@@ -194,24 +182,25 @@ html.lenis body {
   left: -10%;
   width: 55%;
   height: 60%;
-  background: radial-gradient(closest-side, #d4a857, transparent);
+  background: radial-gradient(closest-side, rgba(212, 168, 87, 0.85), rgba(212, 168, 87, 0.34) 42%, rgba(212, 168, 87, 0.1) 64%, rgba(212, 168, 87, 0) 80%);
 }
 .jj-mesh-b {
   bottom: -25%;
   right: -12%;
   width: 50%;
   height: 70%;
-  background: radial-gradient(closest-side, #a67f35, transparent);
+  background: radial-gradient(closest-side, rgba(166, 127, 53, 0.85), rgba(166, 127, 53, 0.32) 42%, rgba(166, 127, 53, 0.1) 64%, rgba(166, 127, 53, 0) 80%);
   animation-delay: -8s;
   animation-duration: 30s;
 }
+/* third blob — warm ivory-gold (was mint; the brand stays obsidian + gold) */
 .jj-mesh-c {
   top: 20%;
   right: 25%;
   width: 34%;
   height: 40%;
-  background: radial-gradient(closest-side, #00e5a0, transparent);
-  opacity: 0.07;
+  background: radial-gradient(closest-side, rgba(233, 203, 134, 0.6), rgba(233, 203, 134, 0.2) 45%, rgba(233, 203, 134, 0) 75%);
+  opacity: 0.09;
   animation-delay: -16s;
   animation-duration: 36s;
 }
@@ -251,9 +240,9 @@ html.lenis body {
   clip-path: polygon(10px 0, 100% 0, 100% calc(100% - 10px), calc(100% - 10px) 100%, 0 100%, 0 10px);
 }
 .glass-panel {
-  background: rgba(17, 17, 22, 0.6);
-  backdrop-filter: blur(18px) saturate(1.2);
-  -webkit-backdrop-filter: blur(18px) saturate(1.2);
+  background: rgba(17, 17, 22, 0.72);
+  backdrop-filter: blur(14px) saturate(1.15);
+  -webkit-backdrop-filter: blur(14px) saturate(1.15);
   border: 1px solid rgba(242, 239, 232, 0.07);
 }
 .glow-gold {
@@ -269,13 +258,6 @@ html.lenis body {
 }
 
 /* ── Ambient motion keyframes ────────────────────────────────────────── */
-@keyframes jj-float-y {
-  0%, 100% { transform: translateY(0); }
-  50% { transform: translateY(-12px); }
-}
-.animate-float-y {
-  animation: jj-float-y 7s ease-in-out infinite;
-}
 @keyframes jj-spin-slower {
   to { transform: rotate(360deg); }
 }
@@ -314,21 +296,15 @@ html.lenis body {
   animation: jj-drift-particle var(--p-dur, 18s) linear infinite;
   animation-delay: var(--p-delay, 0s);
 }
-@keyframes jj-shimmer-x {
-  0% { background-position: -200% 0; }
-  100% { background-position: 200% 0; }
-}
-.shimmer-line {
-  background: linear-gradient(90deg, transparent, rgba(212, 168, 87, 0.7), transparent);
-  background-size: 200% 100%;
-  animation: jj-shimmer-x 3.5s linear infinite;
-}
 
 /* ── THE ONYX PORTAL — hero atmosphere (v5 upgrade) ─────────────────── */
-/* Champagne-gold light sweep for the JAMES reveal */
+/* Champagne-gold light sweep for the JAMES reveal.
+   v6 perf: the sweep is periodic now — ~2.4s of movement, then rest —
+   instead of repainting the headline text every single frame. */
 @keyframes jj-sweep-bg {
   0% { background-position: 200% 0; }
-  100% { background-position: -200% 0; }
+  22% { background-position: -120% 0; }
+  100% { background-position: -120% 0; }
 }
 .gold-sweep {
   background: linear-gradient(
@@ -345,26 +321,26 @@ html.lenis body {
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
-  animation: jj-sweep-bg 8s linear infinite;
+  animation: jj-sweep-bg 11s linear infinite;
 }
 
-/* Cinematic smoke — deep charcoal veils, gold-kissed, extremely slow */
+/* Cinematic smoke — deep charcoal veils, gold-kissed, extremely slow.
+   v6 perf: blur(64px) filters replaced by long-tail radial gradients —
+   same veil look, zero filter rasterization, compositor-only drift. */
 .jj-smoke-blob {
   position: absolute;
   border-radius: 9999px;
-  filter: blur(64px);
-  will-change: transform;
 }
 .jj-smoke-a {
-  background: radial-gradient(closest-side, rgba(26, 20, 12, 0.85), rgba(26, 20, 12, 0) 72%);
+  background: radial-gradient(closest-side, rgba(26, 20, 12, 0.85), rgba(26, 20, 12, 0.4) 40%, rgba(26, 20, 12, 0.15) 58%, rgba(26, 20, 12, 0) 76%);
   animation: jj-smoke-a 38s ease-in-out infinite alternate;
 }
 .jj-smoke-b {
-  background: radial-gradient(closest-side, rgba(16, 14, 10, 0.9), rgba(16, 14, 10, 0) 72%);
+  background: radial-gradient(closest-side, rgba(16, 14, 10, 0.9), rgba(16, 14, 10, 0.45) 40%, rgba(16, 14, 10, 0.16) 58%, rgba(16, 14, 10, 0) 76%);
   animation: jj-smoke-b 46s ease-in-out infinite alternate;
 }
 .jj-smoke-c {
-  background: radial-gradient(closest-side, rgba(32, 25, 14, 0.55), rgba(32, 25, 14, 0) 74%);
+  background: radial-gradient(closest-side, rgba(32, 25, 14, 0.55), rgba(32, 25, 14, 0.26) 42%, rgba(32, 25, 14, 0.1) 60%, rgba(32, 25, 14, 0) 78%);
   animation: jj-smoke-c 54s ease-in-out infinite alternate;
 }
 @keyframes jj-smoke-a {
@@ -401,20 +377,45 @@ html.lenis body {
   animation: jj-sheen 6.5s ease-in-out infinite;
 }
 
+/* ── Market Pulse marquee + price flashes (footer ticker) ───────────── */
+/* v6 fix: these classes were referenced by market-pulse-strip.tsx but the
+   keyframes were never defined — the ticker sat frozen and the price
+   flashes were silent no-ops. */
+@keyframes jj-marquee {
+  to { transform: translateX(-50%); }
+}
+.animate-jj-marquee {
+  animation: jj-marquee var(--marquee-duration, 46s) linear infinite;
+  will-change: transform;
+}
+.jj-marquee-hover:hover .animate-jj-marquee {
+  animation-play-state: paused;
+}
+@keyframes jj-pulse-up {
+  0% { color: #e9cb86; }
+  100% { color: inherit; }
+}
+@keyframes jj-pulse-down {
+  0% { color: #e5484d; }
+  100% { color: inherit; }
+}
+.jj-pulse-up { animation: jj-pulse-up 0.9s ease-out; }
+.jj-pulse-down { animation: jj-pulse-down 0.9s ease-out; }
+
 /* ── Reduced motion: strip all ambient/decorative animation ──────────── */
 @media (prefers-reduced-motion: reduce) {
-  .jj-grain,
   .jj-mesh-blob,
   .jj-smoke-blob,
   .jj-sheen,
   .gold-sweep,
-  .animate-float-y,
   .animate-spin-slower,
   .animate-pulse-soft,
   .eq-bar,
   .particle,
   .jj-scroll-dot,
-  .shimmer-line,
+  .animate-jj-marquee,
+  .jj-pulse-up,
+  .jj-pulse-down,
   .jj-line-draw line {
     animation: none !important;
     stroke-dashoffset: 0 !important;
@@ -555,58 +556,8 @@ html.lenis body {
 .prose-onyx-lg h2 { font-size: 1.8rem; }
 .prose-onyx-lg ul, .prose-onyx-lg ol { font-size: 1rem; }
 
-/* ── Session accent themes (command palette toggle + gem secret) ─────── */
-/* Mint veil — emerald takes over as the primary accent */
-html[data-accent="mint"] {
-  --color-gold: #00e5a0;
-  --color-gold-light: #7dffd2;
-  --color-gold-dark: #00b47f;
-  --primary: #00e5a0;
-  --ring: #00e5a0;
-}
-html[data-accent="mint"] .gold-text {
-  background: linear-gradient(105deg, #7dffd2 0%, #00e5a0 45%, #00b47f 100%);
-}
-html[data-accent="mint"] .glow-gold {
-  box-shadow: 0 0 42px -8px rgba(0, 229, 160, 0.35);
-}
-html[data-accent="mint"] .glow-gold-sm {
-  box-shadow: 0 0 24px -6px rgba(0, 229, 160, 0.3);
-}
-
-/* Secret "prism" accent — gold ⇄ mint breathing (gem reward, session-only).
-   Animating a registered custom property; falls back gracefully to gold. */
-@property --jj-accent-mix {
-  syntax: "<number>";
-  inherits: true;
-  initial-value: 0;
-}
-html[data-accent="prism"] {
-  --jj-accent-mix: 0;
-  animation: jj-prism 14s ease-in-out infinite;
-  --color-gold: color-mix(in srgb, #d4a857 calc((1 - var(--jj-accent-mix)) * 100%), #00e5a0);
-  --color-gold-light: color-mix(in srgb, #e9cb86 calc((1 - var(--jj-accent-mix)) * 100%), #7dffd2);
-  --color-gold-dark: color-mix(in srgb, #a67f35 calc((1 - var(--jj-accent-mix)) * 100%), #00b47f);
-  --primary: var(--color-gold);
-  --ring: var(--color-gold);
-}
-@keyframes jj-prism {
-  0%, 100% { --jj-accent-mix: 0; }
-  50% { --jj-accent-mix: 1; }
-}
-html[data-accent="prism"] .gold-text {
-  background: linear-gradient(105deg,
-    color-mix(in srgb, #e9cb86 calc((1 - var(--jj-accent-mix)) * 100%), #7dffd2) 0%,
-    color-mix(in srgb, #d4a857 calc((1 - var(--jj-accent-mix)) * 100%), #00e5a0) 45%,
-    color-mix(in srgb, #a67f35 calc((1 - var(--jj-accent-mix)) * 100%), #00b47f) 100%);
-}
-@media (prefers-reduced-motion: reduce) {
-  html[data-accent="prism"] {
-    animation: none;
-    --jj-accent-mix: 0.5;
-  }
-  .jj-marquee-hover .animate-jj-marquee,
-  .animate-jj-marquee {
-    animation: none;
-  }
-}
+/* ── Session accent themes ───────────────────────────────────────────── */
+/* v6 brand ruling: JJ ONYX speaks obsidian black + champagne gold + ivory,
+   period. The mint/prism accent themes — which recolored every gold token
+   on the site to emerald, and whose "prism" mode continuously re-resolved
+   color-mix() custom properties — are retired. One brand. One gold. */

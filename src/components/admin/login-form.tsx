@@ -49,7 +49,7 @@ export function AdminLoginForm() {
       {invited && (
         <p
           role="status"
-          className="rounded-lg border border-mint/40 bg-mint/10 px-4 py-3 text-sm text-mint"
+          className="rounded-lg border border-gold/40 bg-gold/10 px-4 py-3 text-sm text-gold"
         >
           Account ready — your password is set. Sign in below.
         </p>

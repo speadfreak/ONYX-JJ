@@ -56,12 +56,14 @@ export function CandleChart({ className }: { className?: string }) {
 
   useEffect(() => {
     if (!inView || reduce) return;
+    /* v6 perf: 350ms keeps the live-market feel while cutting the React
+       re-render rate by ~60% versus the old 150ms tick. */
     const id = window.setInterval(() => {
       setPrice((p) => {
-        const next = p + (Math.random() - 0.5) * 0.0012;
+        const next = p + (Math.random() - 0.5) * 0.0016;
         return Math.min(Math.max(next, BASE - 0.0006), BASE + 0.0006);
       });
-    }, 150);
+    }, 350);
     return () => window.clearInterval(id);
   }, [inView, reduce]);
 

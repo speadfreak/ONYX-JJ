@@ -150,7 +150,7 @@ export function SaveButton({
 export function StatusBadge({ tone, children }: { tone: "gold" | "mint" | "muted" | "ice"; children: React.ReactNode }) {
   const tones = {
     gold: "border-gold/40 bg-gold/10 text-gold",
-    mint: "border-mint/40 bg-mint/10 text-mint",
+    mint: "border-gold/40 bg-gold/10 text-gold",
     ice: "border-ice/40 bg-ice/10 text-ice",
     muted: "border-white/10 bg-white/5 text-muted-foreground",
   } as const;

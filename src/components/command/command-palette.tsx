@@ -42,7 +42,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { useAmbientAudio } from "@/components/providers/audio-provider";
-import { nextAccent, useExperience } from "@/lib/store/experience";
+import { useExperience } from "@/lib/store/experience";
 import { useMounted } from "@/lib/hooks";
 import { useToast } from "@/hooks/use-toast";
 import { cn } from "@/lib/utils";
@@ -140,9 +140,6 @@ export function CommandPalette() {
   const router = useRouter();
   const { toast } = useToast();
   const { muted, toggleMute } = useAmbientAudio();
-  const accent = useExperience((s) => s.accent);
-  const gemUnlocked = useExperience((s) => s.gemUnlocked);
-  const setAccent = useExperience((s) => s.setAccent);
 
   const openPalette = useCallback(() => {
     // The home preloader gate owns "/" until the visitor has entered —
@@ -171,8 +168,8 @@ export function CommandPalette() {
   }, [open, openPalette]);
 
   const actions = useMemo(
-    () => buildPaletteActions({ muted, accent, gemUnlocked }),
-    [muted, accent, gemUnlocked]
+    () => buildPaletteActions({ muted }),
+    [muted]
   );
 
   const grouped = useMemo(
@@ -203,12 +200,6 @@ export function CommandPalette() {
         case "toggle-sound":
           toggleMute();
           break;
-        case "toggle-accent": {
-          // Read fresh state in case the store moved between render and select.
-          const experience = useExperience.getState();
-          setAccent(nextAccent(experience.accent, experience.gemUnlocked));
-          break;
-        }
         case "copy-email": {
           const notifyCopied = () =>
             toast({ title: "Email copied", description: PALETTE_EMAIL });
@@ -241,7 +232,7 @@ export function CommandPalette() {
           break;
       }
     },
-    [router, toggleMute, setAccent, toast]
+    [router, toggleMute, toast]
   );
 
   if (!mounted) return null;

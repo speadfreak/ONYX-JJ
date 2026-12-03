@@ -9,7 +9,6 @@ import {
   GraduationCap,
   Home,
   Mail,
-  Palette,
   PenLine,
   Rocket,
   ScanFace,
@@ -21,7 +20,6 @@ import {
   VolumeX,
   Wrench,
 } from "lucide-react";
-import { nextAccent, type Accent } from "@/lib/store/experience";
 
 /**
  * v3 — Command palette action registry.
@@ -72,8 +70,6 @@ export interface PaletteActionDef {
 /** Live experience state the labels depend on. */
 export interface PaletteContext {
   muted: boolean;
-  accent: Accent;
-  gemUnlocked: boolean;
 }
 
 export const PALETTE_GROUPS: readonly PaletteGroup[] = [
@@ -89,14 +85,6 @@ export const GROUP_HEADING: Record<PaletteGroup, string> = {
 };
 
 export function buildPaletteActions(ctx: PaletteContext): PaletteActionDef[] {
-  const next = nextAccent(ctx.accent, ctx.gemUnlocked);
-  const accentLabel =
-    next === "mint"
-      ? "Switch to emerald accent"
-      : next === "prism"
-        ? "Switch to prism accent"
-        : "Switch to gold accent";
-
   return [
     // ── NAVIGATE ────────────────────────────────────────────────────────
     { id: "nav:/", group: "navigate", label: "Home", icon: Home, route: "/", keywords: "landing start intro" },
@@ -122,13 +110,6 @@ export function buildPaletteActions(ctx: PaletteContext): PaletteActionDef[] {
       label: ctx.muted ? "Sound off" : "Sound on",
       icon: ctx.muted ? VolumeX : Volume2,
       keywords: "mute unmute audio ambient volume music",
-    },
-    {
-      id: "toggle-accent",
-      group: "actions",
-      label: accentLabel,
-      icon: Palette,
-      keywords: "theme color gold emerald mint prism",
     },
     {
       id: "copy-email",

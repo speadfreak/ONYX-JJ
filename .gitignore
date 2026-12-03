@@ -77,3 +77,4 @@ server.log
 
 # local sandbox drop-folder (user-uploaded screenshots etc.) — never ship
 upload/
+prisma/tmp-local.prisma

@@ -76,7 +76,7 @@ export function MarketSourceChip({
     return (
       <span
         className={cn(
-          "shrink-0 rounded-full border border-mint/40 px-2 py-px font-mono text-[8px] uppercase tracking-[0.2em] text-mint",
+          "shrink-0 rounded-full border border-gold/40 px-2 py-px font-mono text-[8px] uppercase tracking-[0.2em] text-gold",
           className
         )}
       >

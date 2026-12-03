@@ -63,11 +63,12 @@ export function PortalFallback({
         className="jj-smoke-blob jj-smoke-c absolute bottom-[-6%] right-[-24%] h-[64%] w-[64%] opacity-60"
       />
 
-      {/* faint topographic orbital guide rings */}
+      {/* faint topographic orbital guide rings — desktop only; the mobile
+          composition sheds secondary geometry */}
       <svg
         aria-hidden
         viewBox="0 0 100 100"
-        className={reduce ? "absolute inset-[-14%]" : "absolute inset-[-14%] animate-spin-slower"}
+        className={`${reduce ? "absolute inset-[-14%]" : "absolute inset-[-14%] animate-spin-slower"} ${compact ? "hidden sm:block" : ""}`}
         style={{ animationDuration: "140s", opacity: 0.14 }}
       >
         <circle cx="50" cy="50" r="48" fill="none" stroke="#D4A857" strokeWidth="0.2" strokeDasharray="1 3" />
@@ -90,8 +91,13 @@ export function PortalFallback({
         </div>
       </div>
 
-      {/* orbital ring II — counter direction, flatter tilt */}
-      <div aria-hidden className="absolute inset-[-16%]" style={{ perspective: "600px" }}>
+      {/* orbital ring II — counter direction, flatter tilt (skipped on
+          compact mobile builds to keep the composition uncluttered) */}
+      <div
+        aria-hidden
+        className={`absolute inset-[-16%] ${compact ? "hidden sm:block" : ""}`}
+        style={{ perspective: "600px" }}
+      >
         <div
           className={`h-full w-full ${reduce ? "" : "animate-spin-slower"}`}
           style={{
@@ -162,14 +168,14 @@ export function PortalFallback({
           fill
           priority
           sizes={compact ? "(max-width: 640px) 72vw, 320px" : "(max-width: 1024px) 80vw, 560px"}
-          className="object-cover grayscale-[22%] contrast-[1.07]"
+          className="object-cover grayscale-[10%] contrast-[1.05]"
         />
-        {/* cinematic vignette + warm grade */}
+        {/* cinematic vignette — lighter now, the face stays crisp */}
         <div
           aria-hidden
-          className="absolute inset-0 bg-[radial-gradient(circle, transparent 42%, rgba(5,6,9,0.55) 88%, rgba(5,6,9,0.8) 100%)]"
+          className="absolute inset-0 bg-[radial-gradient(circle, transparent 52%, rgba(5,6,9,0.4) 88%, rgba(5,6,9,0.72) 100%)]"
         />
-        <div aria-hidden className="absolute inset-0 bg-gradient-to-t from-[#050609]/35 via-transparent to-gold/10" />
+        <div aria-hidden className="absolute inset-0 bg-gradient-to-t from-[#050609]/25 via-transparent to-gold/[0.08]" />
         {/* traveling sheen */}
         {!reduce && (
           <div

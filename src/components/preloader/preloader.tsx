@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { usePathname } from "next/navigation";
-import { AnimatePresence, motion } from "framer-motion";
+import { AnimatePresence, motion, useMotionValue, useTransform, animate } from "framer-motion";
 import { TextilePattern } from "@/components/effects/textile-pattern";
 import { useAmbientAudio } from "@/components/providers/audio-provider";
 import { startScroll, stopScroll } from "@/components/providers/smooth-scroll";
@@ -22,6 +22,13 @@ const TAGLINE = "Builder. Trader. Storyteller.";
  * "ENTER EXPERIENCE" gate. The click is mandatory: it is the browser
  * gesture that unlocks the ambient soundtrack.
  *
+ * v6 performance rescue:
+ *  - the whole timeline is compressed (~1.5s to the gate instead of 2.4s)
+ *  - the progress bar is driven by a framer MotionValue — the number and
+ *    the bar update the DOM directly, with ZERO React re-renders per frame
+ *  - the page beneath stays warm: the hero and its portal prepare while
+ *    the gate is up, so entering feels instant
+ *
  * z-[90] (not z-100) on purpose: it must sit above the header (z-70/75)
  * and film grain (z-80) but BELOW the custom cursor layer (z-95) — the
  * native cursor is globally hidden, so the gold cursor dot/ring is the
@@ -38,8 +45,12 @@ export function Preloader() {
 
   const [ready, setReady] = useState(false); // sessionStorage hydrated
   const [typed, setTyped] = useState(0); // tagline typewriter head
-  const [progress, setProgress] = useState(0); // 0–100
   const [buttonReady, setButtonReady] = useState(false);
+
+  /* MotionValue-driven progress — no React state, no per-frame renders. */
+  const progress = useMotionValue(0);
+  const progressPct = useTransform(progress, (v) => `${Math.round(v)}%`);
+  const progressScale = useTransform(progress, (v) => v / 100);
 
   // Hydrate once: returning visitors skip the gate entirely.
   useEffect(() => {
@@ -60,14 +71,14 @@ export function Preloader() {
     return () => startScroll();
   }, [show]);
 
-  // Phases: typewriter (~0.9s start), progress (~2s), enter button (~2.4s).
+  // Phases: typewriter (from ~0.45s), progress (~1.4s), enter button (~1.5s).
   useEffect(() => {
     if (!show) return;
 
     if (reduce) {
       // Reduced motion: instant text, still requires the Enter gesture.
       setTyped(TAGLINE.length);
-      setProgress(100);
+      progress.set(100);
       setButtonReady(true);
       return;
     }
@@ -82,27 +93,19 @@ export function Preloader() {
           }
           return t + 1;
         });
-      }, 45);
-    }, 900);
+      }, 32);
+    }, 450);
 
-    const startedAt = performance.now();
-    let raf = 0;
-    const tick = (now: number) => {
-      const p = Math.min(100, Math.round(((now - startedAt) / 2000) * 100));
-      setProgress(p);
-      if (p < 100) raf = requestAnimationFrame(tick);
-    };
-    raf = requestAnimationFrame(tick);
-
-    const btnTimer = window.setTimeout(() => setButtonReady(true), 2400);
+    const controls = animate(progress, 100, { duration: 1.4, ease: "easeInOut" });
+    const btnTimer = window.setTimeout(() => setButtonReady(true), 1500);
 
     return () => {
       window.clearTimeout(typeStart);
       window.clearTimeout(btnTimer);
       if (typeInterval) clearInterval(typeInterval);
-      cancelAnimationFrame(raf);
+      controls.stop();
     };
-  }, [show, reduce]);
+  }, [show, reduce, progress]);
 
   const handleEnter = () => {
     startAudio(); // unlock ambient audio within the user gesture
@@ -123,7 +126,7 @@ export function Preloader() {
               ? { opacity: 0 }
               : { clipPath: "inset(0 0 100% 0)", scale: 1.04 }
           }
-          transition={{ duration: reduce ? 0.4 : 0.8, ease: reduce ? "easeOut" : WIPE_EASE }}
+          transition={{ duration: reduce ? 0.4 : 0.6, ease: reduce ? "easeOut" : WIPE_EASE }}
         >
           {/* radial vignette + textile texture */}
           <div
@@ -152,7 +155,7 @@ export function Preloader() {
                       rotate: i % 2 === 0 ? 8 : -8,
                     }}
                     animate={{ opacity: 1, y: 0, rotate: 0 }}
-                    transition={{ duration: 0.7, delay: 0.15 + i * 0.09, ease: EASE }}
+                    transition={{ duration: 0.55, delay: 0.1 + i * 0.06, ease: EASE }}
                   >
                     {ch}
                   </motion.span>
@@ -172,27 +175,24 @@ export function Preloader() {
               ) : null}
             </p>
 
-            {/* Phase 3 — gold progress line + counter */}
+            {/* Phase 3 — gold progress line + counter (MotionValue-driven) */}
             <div className="mt-12 flex items-center gap-4">
               <div
                 role="progressbar"
                 aria-label="Loading the experience"
-                aria-valuemin={0}
-                aria-valuemax={100}
-                aria-valuenow={progress}
                 className="h-px w-56 overflow-hidden bg-white/10"
               >
-                <div
+                <motion.div
                   className="h-full w-full origin-left bg-gradient-to-r from-gold-dark via-gold to-gold-light"
-                  style={{ transform: `scaleX(${progress / 100})` }}
+                  style={{ scaleX: progressScale }}
                 />
               </div>
-              <span
+              <motion.span
                 aria-hidden
                 className="w-10 font-mono text-xs tabular-nums text-gold"
               >
-                {progress}%
-              </span>
+                {progressPct}
+              </motion.span>
             </div>
 
             {/* Phase 4 — the gate (fixed-height slot prevents layout shift) */}
@@ -202,7 +202,7 @@ export function Preloader() {
                   className="relative inline-block"
                   initial={{ opacity: 0, y: 14 }}
                   animate={{ opacity: 1, y: 0 }}
-                  transition={{ duration: 0.6, ease: EASE }}
+                  transition={{ duration: 0.5, ease: EASE }}
                 >
                   {/* soft pulsing outer ring */}
                   <span
