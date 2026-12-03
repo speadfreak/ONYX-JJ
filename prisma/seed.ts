@@ -20,7 +20,7 @@ const projects = [
     tags: ["Fullstack", "Real-Time"],
     year: "2024",
     role: "Founder & Lead Engineer",
-    image: "/images/project-tgs.jpg",
+    image: "/images/project-tgs.png",
     accent: "gold",
     stats: [
       { value: "7", label: "Connected portals" },
@@ -154,7 +154,7 @@ const projects = [
     tags: ["Trading", "Real-Time"],
     year: "2024",
     role: "Creator & Engineer",
-    image: "/images/project-nexus.jpg",
+    image: "/images/project-nexus.png",
     accent: "ice",
     stats: [
       { value: "RTMP", label: "Browser → live" },
@@ -280,7 +280,7 @@ const posts = [
       "What I learned building a seven-portal system around one Socket.IO bus — and why the boring architecture won.",
     readingMinutes: 6,
     published: true,
-    coverImage: "/images/project-tgs.jpg",
+    coverImage: "/images/project-tgs.png",
     content: `Every system I ship starts the same way: a real person with a real problem. For TG's — a delivery-only Ethiopian restaurant in Dubai — the problem was a voice note lost between a ringing phone and a paper ticket.
 
 ## Start with the pipeline, not the screens
@@ -309,7 +309,7 @@ Systems that run real operations don't get to have exciting architecture. They g
       "Commitment of Traders data is a slow signal in a fast market. Here's how I use it without pretending it's a crystal ball.",
     readingMinutes: 5,
     published: true,
-    coverImage: "/images/project-nexus.jpg",
+    coverImage: "/images/project-nexus.png",
     content: `Price is the loudest voice in the market and the worst storyteller. Before I look at a single chart on Monday, I look at who was positioned on Tuesday — the COT report.
 
 ## The three players

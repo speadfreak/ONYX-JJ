@@ -51,7 +51,7 @@ export function ProjectCard({
             viewport={{ once: true, margin: "-70px" }}
             transition={{ duration: 1.05, ease: EASE }}
           >
-            {/* PLACEHOLDER: swap /images/project-*.jpg covers with real screenshots */}
+            {/* Live product screenshot — real UI, no mockups */}
             <Image
               src={project.image}
               alt={`${project.title} — key visual`}

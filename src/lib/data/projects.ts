@@ -42,7 +42,7 @@ export const projects: Project[] = [
     tags: ["Fullstack", "Real-Time"],
     year: "2024",
     role: "Founder & Lead Engineer",
-    image: "/images/project-tgs.jpg",
+    image: "/images/project-tgs.png",
     accent: "gold",
     stats: [
       { value: "7", label: "Connected portals" },
@@ -75,7 +75,7 @@ export const projects: Project[] = [
     tags: ["Trading", "Real-Time"],
     year: "2024",
     role: "Creator & Engineer",
-    image: "/images/project-nexus.jpg",
+    image: "/images/project-nexus.png",
     accent: "ice",
     stats: [
       { value: "RTMP", label: "Browser → live" },
