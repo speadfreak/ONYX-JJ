@@ -9,8 +9,8 @@ export const dynamic = "force-dynamic";
  * Booleans and counts only — no emails, no hashes, no secret material. It
  * exists so the owner (and Z.ai) can verify the admin login stack from the
  * outside: is the database reachable, does an owner account exist, and is the
- * session-signing secret in a usable state. Exempt from the middleware gate
- * (see middleware.ts).
+ * session-signing secret in a usable state. Exempt from the proxy gate
+ * (see proxy.ts).
  */
 export async function GET() {
   let dbReachable = false;

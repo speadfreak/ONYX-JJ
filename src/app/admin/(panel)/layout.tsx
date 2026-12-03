@@ -10,7 +10,7 @@ export const metadata: Metadata = {
 
 /**
  * Protected admin workspace shell. Middleware already gates /admin/* — this
- * server-side check is defense in depth (e.g. if middleware is bypassed).
+ * server-side check is defense in depth (e.g. if the proxy gate is bypassed).
  */
 export default async function AdminPanelLayout({
   children,

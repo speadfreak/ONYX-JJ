@@ -2,7 +2,10 @@ import { NextResponse, type NextRequest } from "next/server";
 import { SESSION_COOKIE, verifySessionEdge } from "@/lib/auth-edge";
 
 /**
- * JJ ONYX v2 — admin gatekeeper.
+ * JJ ONYX v2 — admin gatekeeper (Next 16 "proxy" convention).
+ *
+ * Renamed from middleware.ts per the Next 16 middleware-to-proxy migration
+ * (same runtime, same matcher semantics — the old file name is deprecated).
  *
  * - ALL /admin/* pages require a valid session; unauthenticated visitors are
  *   redirected to /admin/login (with a ?from= return path).
@@ -18,7 +21,7 @@ const HEALTH_API = "/api/admin/health";
 const INVITE_API_PREFIX = "/api/admin/invite/";
 const INVITE_PAGE_PREFIX = "/admin/invite/";
 
-export async function middleware(req: NextRequest) {
+export async function proxy(req: NextRequest) {
   const { pathname, search } = req.nextUrl;
 
   // The single public door — handled by its own route + rate limiter.
