@@ -24,7 +24,14 @@ export async function PATCH(req: Request, ctx: Ctx) {
     if (!nextSlug) return bad("Slug is required.");
     if (nextSlug !== current.slug) {
       const clash = await db.project.findUnique({ where: { slug: nextSlug } });
-      if (clash) return bad("A project with this slug already exists.", 409);
+      if (clash) {
+        return bad(
+          clash.published
+            ? `"${nextSlug}" is already live on the site — pick another slug or edit that project instead.`
+            : `"${nextSlug}" is taken by draft "${clash.title}" — delete or rename that draft first.`,
+          409
+        );
+      }
     }
     data.slug = nextSlug;
   }

@@ -16,10 +16,27 @@ export async function POST(req: Request) {
   const title = asString(body.title).trim();
   if (!title) return bad("Title is required.");
 
-  const slug = slugify(asString(body.slug).trim() || title);
+  let slug = slugify(asString(body.slug).trim() || title);
   if (!slug) return bad("Slug is required.");
-  const existing = await db.project.findUnique({ where: { slug } });
-  if (existing) return bad("A project with this slug already exists.", 409);
+
+  /*
+   * Slug de-duplication — NEVER fail on a clash. The New Project button
+   * posts the bare title, so one abandoned "Untitled Project" draft used
+   * to brick project creation forever ("a project with this slug already
+   * exists"). Instead, walk -2, -3, … until a free slug is found; the
+   * clashing row stays untouched in the list where it can be edited or
+   * deleted.
+   */
+  let deduped = false;
+  if (await db.project.findUnique({ where: { slug } })) {
+    deduped = true;
+    let n = 2;
+    let candidate = `${slug}-${n}`;
+    while (await db.project.findUnique({ where: { slug: candidate } })) {
+      candidate = `${slug}-${++n}`;
+    }
+    slug = candidate;
+  }
 
   const count = await db.project.count();
 
@@ -27,6 +44,7 @@ export async function POST(req: Request) {
     data: {
       slug,
       title,
+      amharic: asString(body.amharic).trim() || null,
       tagline: asString(body.tagline, "Short one-line hook for the card."),
       hook: asString(body.hook, taglineFallback()),
       tags: JSON.stringify(asStringArray(body.tags)),
@@ -42,7 +60,7 @@ export async function POST(req: Request) {
     },
   });
 
-  await touched("Created project", project.title);
+  await touched(deduped ? `Created project (slug taken → ${slug})` : "Created project", project.title);
   return ok({ project }, { status: 201 });
 }
 
