@@ -394,6 +394,286 @@ const testimonials = [
 ];
 
 // ─────────────────────────────────────────────────────────────────────────────
+// Restored projects — live in /admin originally, now versioned in code so a
+// fresh database reproduces the full work grid (Tatari + the 2026 builds).
+// ─────────────────────────────────────────────────────────────────────────────
+const restoredProjects = [
+  {
+    slug: "tatari",
+    title: "Tatari",
+    amharic: "ታታሪ",
+    tagline: "Ethiopia's unified skilled-workforce marketplace — starting in Addis Ababa.",
+    hook: "Workers free forever, businesses hire verified talent, customers book trusted pros — five purpose-built apps, one marketplace, bilingual EN/አማርኛ from day one.",
+    tags: ["Fullstack"],
+    year: "2026",
+    role: "Founder, Designer & Engineer",
+    image: "/images/work/tatari/cover.webp",
+    accent: "gold",
+    stats: [
+      { value: "5", label: "Purpose-built apps" },
+      { value: "583/583", label: "EN/አማ i18n parity" },
+      { value: "Free", label: "Forever, for workers" },
+    ],
+    liveUrl: "https://tatari-gold.vercel.app",
+    gallery: ["/images/work/tatari/cover.webp"],
+    stack: [
+      "Next.js 16 App Router", "TypeScript strict", "Tailwind CSS 4",
+      "Prisma 6 + PostgreSQL", "Framer Motion + Lenis", "RBAC + Zod", "Audit logging", "Vercel",
+    ],
+    sections: [
+      {
+        title: "The Problem",
+        body: "Ethiopia's skilled workers — plumbers, electricians, masons, technicians — are the backbone of Addis Ababa, yet they're invisible. Work is found through word of mouth and Telegram groups; there are no verified records, no work history, no way for a customer to trust a stranger, and no pipeline for a business that needs ten hands by Monday.\n\nThe result: skilled people stay underpaid and underbooked, businesses hire slowly and blindly, and customers gamble on every booking.",
+        demos: [],
+        statBar: null,
+      },
+      {
+        title: "The Solution",
+        body: "Tatari (ታታሪ — \"the hardworking one\") is a three-sided marketplace with a simple promise: your skill is your strength. Workers register **free forever** and build a verified Work Passport. Businesses post jobs and run an applicant pipeline from applied to hired, with verification at the gate. Customers describe a service, collect quotes, book trusted professionals, confirm completion and review.\n\nFor workers who can't self-serve, Tatari Agents handle assisted registration — with audit-logged consent, so every account was created the honest way.",
+        demos: [],
+        statBar: {
+          accent: "gold",
+          stats: [
+            { value: "3", label: "Sides — work, business, customer" },
+            { value: "Free", label: "Forever, for workers" },
+            { value: "100%", label: "Bilingual EN/አማ" },
+          ],
+        },
+      },
+      {
+        title: "The System",
+        body: "Five purpose-built apps over one verified-skill taxonomy: the worker app (matching with an explainable \"Why this match\", applications, bookings, alerts), the business app (job posting, applicant pipeline, verification, company settings), the customer app (requests, quotes, bookings, completion confirmation, reviews), the agent app, and a stealth-gated admin — `/admin` is a real 404 unless you arrive through its hash gate.\n\nBrowse is URL-synced with filters and pagination. And the platform is honest by design: payments are manually recorded (no fake success states), the AI assistant is rule-based until an LLM key exists, and SMS/email writes to a visible log channel.",
+        demos: [],
+        statBar: {
+          accent: "mint",
+          stats: [
+            { value: "5", label: "Purpose-built apps" },
+            { value: "1", label: "Shared skill taxonomy" },
+            { value: "404", label: "What /admin shows strangers" },
+          ],
+        },
+      },
+      {
+        title: "The Craft",
+        body: "Tatari ships bilingual — full English/አማርኛ parity across **583/583 interface keys**, enforced by a parity script. The \"Rising Beam\" brand system has three logo concepts, full guidelines and a one-SVG icon pipeline that generates every favicon, PWA icon and iOS splash.\n\nOn phones it behaves like an app: glass bottom navigation, bottom sheets, sticky CTAs, haptics, a Lite mode and a true-black OLED theme.",
+        demos: [],
+        statBar: null,
+      },
+      {
+        title: "The Stack",
+        body: "Next.js 16 App Router on TypeScript strict, Tailwind CSS 4, Prisma 6 over PostgreSQL. Framer Motion + Lenis for motion, self-hosted Space Grotesk / Inter / Noto Sans Ethiopic. RBAC enforced server-side, Zod at every boundary, audit logging on sensitive actions. Deployed on Vercel against managed Postgres.",
+        demos: ["stack"],
+        statBar: {
+          accent: "gold",
+          stats: [
+            { value: "Next 16", label: "App Router" },
+            { value: "Postgres", label: "Prisma 6" },
+            { value: "RBAC", label: "Server-enforced" },
+            { value: "Vercel", label: "Deployment" },
+          ],
+        },
+      },
+    ],
+  },
+  {
+    slug: "safari-academy",
+    title: "Safari Academy",
+    tagline: "The digital home of a six-campus school — “Your Kids, Our Kids.”",
+    hook: "A 20-year-old institution, 6,000+ learners and six campuses, given one admissions-grade web presence: storytelling front section, application pipeline and a newsroom that the whole community actually reads.",
+    tags: ["Fullstack"],
+    year: "2026",
+    role: "Fullstack Developer",
+    image: "/images/work/safari-academy/cover.webp",
+    accent: "gold",
+    stats: [
+      { value: "6", label: "Campuses online" },
+      { value: "6,000+", label: "Learners served" },
+      { value: "2005", label: "Legacy, digitized" },
+    ],
+    gallery: ["/images/work/safari-academy/cover.webp"],
+    stack: ["Next.js", "TypeScript", "Tailwind CSS 4", "Prisma", "Admin CMS"],
+    sections: [
+      {
+        title: "The Brief",
+        body: "Safari Academy has been teaching Addis Ababa's children since 2005 — six campuses, 6,000+ learners, a two-decade reputation. Its web presence, though, was a scatter of PDFs and phone calls. Admissions ran on paperwork; announcements reached parents late or never.",
+        demos: [],
+        statBar: null,
+      },
+      {
+        title: "The Build",
+        body: "One admissions-grade platform: a storytelling front section that carries the school's history and values, a structured application pipeline that feeds the registrars instead of a filing cabinet, and a newsroom the whole community actually reads. Every campus keeps its identity inside one coherent brand.",
+        demos: [],
+        statBar: null,
+      },
+      {
+        title: "The Impact",
+        body: "Six campuses online under one roof, one admissions pipeline instead of six paper trails, and a newsroom that turned announcements into a habit. \"Your Kids, Our Kids\" — now the website keeps the promise too.",
+        demos: [],
+        statBar: {
+          accent: "gold",
+          stats: [
+            { value: "6", label: "Campuses, one platform" },
+            { value: "6,000+", label: "Learners represented" },
+            { value: "2005", label: "Legacy, digitized" },
+          ],
+        },
+      },
+    ],
+  },
+  {
+    slug: "universe-medical-center",
+    title: "Universe Medical Center",
+    tagline: "Bilingual care platform for a two-branch medical center.",
+    hook: "Compassionate care meets modern medical technology — an EN/አማርኛ platform where Addis Ababa & Ambo patients meet doctors, packages and one-tap appointment booking.",
+    tags: ["Fullstack"],
+    year: "2026",
+    role: "Fullstack Developer",
+    image: "/images/work/universe-medical-center/cover.webp",
+    accent: "ice",
+    stats: [
+      { value: "2", label: "Branches — AA & Ambo" },
+      { value: "EN/አማ", label: "Bilingual experience" },
+      { value: "7k+", label: "Patients served" },
+    ],
+    gallery: ["/images/work/universe-medical-center/cover.webp"],
+    stack: ["Next.js", "TypeScript", "Tailwind CSS 4", "Prisma", "Bilingual i18n"],
+    sections: [
+      {
+        title: "The Brief",
+        body: "Universe Medical Center runs two branches — Addis Ababa and Ambo — and patients moved between them by phone call and guesswork. Doctors, departments and packages lived in brochures; booking an appointment meant physically showing up.",
+        demos: [],
+        statBar: null,
+      },
+      {
+        title: "The Build",
+        body: "A compassionate bilingual platform (EN/አማርኛ): doctor and department profiles, medical packages with transparent pricing, and one-tap appointment booking that routes to the right branch. Every screen reads equally well in English and Amharic — because care shouldn't need translation.",
+        demos: [],
+        statBar: null,
+      },
+      {
+        title: "The Impact",
+        body: "Two branches, one digital front door. Patients find the right doctor, understand the package before they arrive, and book in a tap — while the center's 7,000+ patients a year get a presence as caring as the clinic itself.",
+        demos: [],
+        statBar: {
+          accent: "ice",
+          stats: [
+            { value: "2", label: "Branches, one front door" },
+            { value: "1-tap", label: "Appointment booking" },
+            { value: "7k+", label: "Patients served" },
+          ],
+        },
+      },
+    ],
+  },
+  {
+    slug: "enouement-2k27",
+    title: "ÉNOUEMENT 2K27",
+    tagline: "The Final Chapter — a senior class living its last year online.",
+    hook: "A cinematic senior-year experience for the Class of 2027: the story, the moments, the gallery, the seniors, the graduation countdown — one stage where a class says goodbye loudly.",
+    tags: ["Fullstack"],
+    year: "2026",
+    role: "Designer & Developer",
+    image: "/images/work/enouement-2k27/cover.webp",
+    accent: "mint",
+    stats: [
+      { value: "2027", label: "Class on a countdown" },
+      { value: "Live", label: "Moments feed" },
+      { value: "∞", label: "Memories archived" },
+    ],
+    gallery: [
+      "/images/work/enouement-2k27/cover.webp",
+      "/images/work/enouement-2k27/moment.webp",
+    ],
+    stack: ["Next.js", "TypeScript", "Tailwind CSS 4", "Prisma"],
+    sections: [
+      {
+        title: "The Brief",
+        body: "A senior class wanted its final year to live somewhere permanent — not scattered across phone galleries and group chats that die the week after graduation.",
+        demos: [],
+        statBar: null,
+      },
+      {
+        title: "The Build",
+        body: "A cinematic senior-year platform: the story of the class, a live moments feed, the shared gallery, the seniors directory and the graduation countdown — one stage where the Class of 2027 says goodbye loudly and permanently.",
+        demos: [],
+        statBar: null,
+      },
+      {
+        title: "The Impact",
+        body: "The countdown runs, the moments keep landing, and every memory has an address. When graduation day comes, the year stays — archived in code, not in a chat that gets deleted.",
+        demos: [],
+        statBar: {
+          accent: "mint",
+          stats: [
+            { value: "2027", label: "Class on a countdown" },
+            { value: "Live", label: "Moments feed" },
+            { value: "∞", label: "Memories archived" },
+          ],
+        },
+      },
+    ],
+  },
+  {
+    slug: "abem-addis-ababa",
+    title: "ABEM Addis Ababa",
+    tagline: "A luxe flame kitchen, ordering at street speed.",
+    hook: "Flame-grilled burgers, wood-fired pizza and shawarma carved to order — wrapped in a dark-luxe storefront with online ordering, table reservations and a bilingual EN/አማ menu.",
+    tags: ["Fullstack"],
+    year: "2026",
+    role: "Fullstack Developer",
+    image: "/images/work/abem-addis-ababa/cover.webp",
+    accent: "gold",
+    stats: [
+      { value: "24/7", label: "Online ordering" },
+      { value: "1-tap", label: "Table reservation" },
+      { value: "EN/አማ", label: "Bilingual menu" },
+    ],
+    gallery: ["/images/work/abem-addis-ababa/cover.webp"],
+    stack: ["Next.js", "TypeScript", "Tailwind CSS 4", "Prisma"],
+    sections: [
+      {
+        title: "The Brief",
+        body: "ABEM grills burgers over flame, fires wood-oven pizza and carves shawarma to order in Addis Ababa — but every order arrived by phone, half-remembered, and the menu lived in the caller's memory.",
+        demos: [],
+        statBar: null,
+      },
+      {
+        title: "The Build",
+        body: "A dark-luxe storefront with flame-lit product photography, online ordering, one-tap table reservations and a bilingual EN/አማ menu — the kitchen now speaks the exact menu the customer sees.",
+        demos: [],
+        statBar: null,
+      },
+      {
+        title: "The Impact",
+        body: "Orders arrive structured instead of shouted, tables book themselves, and the flame menu finally has a home that looks as good as the food tastes.",
+        demos: [],
+        statBar: {
+          accent: "gold",
+          stats: [
+            { value: "24/7", label: "Online ordering" },
+            { value: "1-tap", label: "Table reservation" },
+            { value: "EN/አማ", label: "Bilingual menu" },
+          ],
+        },
+      },
+    ],
+  },
+];
+
+// Final grid order — Tatari leads, then the flagship portals, then the 2026 builds.
+const FINAL_ORDER = [
+  "tatari",
+  "tgs-restaurant-erp",
+  "attendx",
+  "jj-nexus-pro",
+  "learnyx-academy",
+  "safari-academy",
+  "universe-medical-center",
+  "enouement-2k27",
+  "abem-addis-ababa",
+];
+
+// ─────────────────────────────────────────────────────────────────────────────
 // Run
 // ─────────────────────────────────────────────────────────────────────────────
 async function main() {
@@ -414,6 +694,28 @@ async function main() {
     });
   }
   console.log(`  ✓ ${projects.length} projects`);
+
+  // Restored projects (Tatari + the 2026 builds — previously admin-only rows)
+  for (const p of restoredProjects) {
+    await db.project.upsert({
+      where: { slug: p.slug },
+      create: { ...p, tags: JSON.stringify(p.tags), stats: JSON.stringify(p.stats), stack: JSON.stringify(p.stack), sections: JSON.stringify(p.sections), gallery: JSON.stringify(p.gallery), order: 99, published: true },
+      update: {
+        title: p.title, amharic: p.amharic, tagline: p.tagline, hook: p.hook,
+        tags: JSON.stringify(p.tags), year: p.year, role: p.role, image: p.image,
+        accent: p.accent, stats: JSON.stringify(p.stats), stack: JSON.stringify(p.stack),
+        sections: JSON.stringify(p.sections), gallery: JSON.stringify(p.gallery),
+        liveUrl: p.liveUrl ?? "",
+      },
+    });
+  }
+  console.log(`  ✓ ${restoredProjects.length} restored projects (incl. Tatari)`);
+
+  // Normalize grid order — one authority, hand-curated.
+  for (let i = 0; i < FINAL_ORDER.length; i++) {
+    await db.project.updateMany({ where: { slug: FINAL_ORDER[i] }, data: { order: i } });
+  }
+  console.log("  ✓ grid order normalized");
 
   // Home content singleton
   const home = await db.homeContent.upsert({

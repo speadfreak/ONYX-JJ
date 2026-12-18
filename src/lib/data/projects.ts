@@ -34,6 +34,25 @@ export interface Project {
 
 export const projects: Project[] = [
   {
+    slug: "tatari",
+    title: "Tatari",
+    amharic: "ታታሪ",
+    tagline: "Ethiopia's unified skilled-workforce marketplace — starting in Addis Ababa.",
+    hook: "Workers free forever, businesses hire verified talent, customers book trusted pros — five purpose-built apps, one marketplace, bilingual EN/አማርኛ from day one.",
+    tags: ["Fullstack"],
+    year: "2026",
+    role: "Founder, Designer & Engineer",
+    image: "/images/work/tatari/cover.webp",
+    accent: "gold",
+    stats: [
+      { value: "5", label: "Purpose-built apps" },
+      { value: "583/583", label: "EN/አማ i18n parity" },
+      { value: "Free", label: "Forever, for workers" },
+    ],
+    liveUrl: "https://tatari-gold.vercel.app",
+    gallery: ["/images/work/tatari/cover.webp"],
+  },
+  {
     slug: "tgs-restaurant-erp",
     title: "TG's Restaurant ERP",
     amharic: "ቲጂ ምግብ ቤት",
