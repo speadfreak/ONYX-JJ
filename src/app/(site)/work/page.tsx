@@ -40,7 +40,7 @@ export default async function WorkPage() {
             Systems, <span className="gold-text">not screenshots.</span>
           </>
         }
-        description="Production builds across different worlds — a restaurant running on real-time, a school protected by AI, a trading desk broadcasting live, a nation of students preparing smarter, and the websites carrying a school, a medical center, a senior class and a flame kitchen. Every one shipped, every one real."
+        description="Production builds across different worlds — a workforce marketplace unifying Ethiopia's skilled trades, a restaurant running on real-time, a school protected by AI, a trading desk broadcasting live, a nation of students preparing smarter, and the websites carrying a school, a medical center, a senior class and a flame kitchen. Every one shipped, every one real."
       />
 
       <WorkGrid projects={projects} />

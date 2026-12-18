@@ -130,6 +130,75 @@ const DEFAULT_SETTINGS: SiteSettings = {
   availabilityStatus: "Available for select projects",
 };
 
+/**
+ * Versioned case studies — the static fallback for slugs whose full case
+ * study must render even on a host whose persistent DB predates the
+ * project (Render never re-seeds, Vercel's SQLite is ephemeral). Tatari is
+ * fully versioned here; the older flagships keep their DB-driven sections.
+ */
+const FALLBACK_CASE_STUDIES: Record<string, CaseStudyData> = {
+  tatari: {
+    stack: [
+      "Next.js 16 App Router", "TypeScript strict", "Tailwind CSS 4",
+      "Prisma 6 + PostgreSQL", "Framer Motion + Lenis", "RBAC + Zod", "Audit logging", "Vercel",
+    ],
+    sections: [
+      {
+        title: "The Problem",
+        body: "Ethiopia's skilled workers — plumbers, electricians, masons, technicians — are the backbone of Addis Ababa, yet they're invisible. Work is found through word of mouth and Telegram groups; there are no verified records, no work history, no way for a customer to trust a stranger, and no pipeline for a business that needs ten hands by Monday.\n\nThe result: skilled people stay underpaid and underbooked, businesses hire slowly and blindly, and customers gamble on every booking.",
+        demos: [],
+        statBar: null,
+      },
+      {
+        title: "The Solution",
+        body: "Tatari (ታታሪ — \"the hardworking one\") is a three-sided marketplace with a simple promise: your skill is your strength. Workers register **free forever** and build a verified Work Passport. Businesses post jobs and run an applicant pipeline from applied to hired, with verification at the gate. Customers describe a service, collect quotes, book trusted professionals, confirm completion and review.\n\nFor workers who can't self-serve, Tatari Agents handle assisted registration — with audit-logged consent, so every account was created the honest way.",
+        demos: [],
+        statBar: {
+          accent: "gold",
+          stats: [
+            { value: "3", label: "Sides — work, business, customer" },
+            { value: "Free", label: "Forever, for workers" },
+            { value: "100%", label: "Bilingual EN/አማ" },
+          ],
+        },
+      },
+      {
+        title: "The System",
+        body: "Five purpose-built apps over one verified-skill taxonomy: the worker app (matching with an explainable \"Why this match\", applications, bookings, alerts), the business app (job posting, applicant pipeline, verification, company settings), the customer app (requests, quotes, bookings, completion confirmation, reviews), the agent app, and a stealth-gated admin — `/admin` is a real 404 unless you arrive through its hash gate.\n\nBrowse is URL-synced with filters and pagination. And the platform is honest by design: payments are manually recorded (no fake success states), the AI assistant is rule-based until an LLM key exists, and SMS/email writes to a visible log channel.",
+        demos: [],
+        statBar: {
+          accent: "mint",
+          stats: [
+            { value: "5", label: "Purpose-built apps" },
+            { value: "1", label: "Shared skill taxonomy" },
+            { value: "404", label: "What /admin shows strangers" },
+          ],
+        },
+      },
+      {
+        title: "The Craft",
+        body: "Tatari ships bilingual — full English/አማርኛ parity across **583/583 interface keys**, enforced by a parity script. The \"Rising Beam\" brand system has three logo concepts, full guidelines and a one-SVG icon pipeline that generates every favicon, PWA icon and iOS splash.\n\nOn phones it behaves like an app: glass bottom navigation, bottom sheets, sticky CTAs, haptics, a Lite mode and a true-black OLED theme.",
+        demos: [],
+        statBar: null,
+      },
+      {
+        title: "The Stack",
+        body: "Next.js 16 App Router on TypeScript strict, Tailwind CSS 4, Prisma 6 over PostgreSQL. Framer Motion + Lenis for motion, self-hosted Space Grotesk / Inter / Noto Sans Ethiopic. RBAC enforced server-side, Zod at every boundary, audit logging on sensitive actions. Deployed on Vercel against managed Postgres.",
+        demos: ["stack"],
+        statBar: {
+          accent: "gold",
+          stats: [
+            { value: "Next 16", label: "App Router" },
+            { value: "Postgres", label: "Prisma 6" },
+            { value: "RBAC", label: "Server-enforced" },
+            { value: "Vercel", label: "Deployment" },
+          ],
+        },
+      },
+    ],
+  },
+};
+
 // ── Mappers ─────────────────────────────────────────────────────────────
 
 function parseJson<T>(raw: string | null | undefined, fallback: T): T {
@@ -180,14 +249,36 @@ function mapProject(row: {
 
 // ── Public readers ──────────────────────────────────────────────────────
 
+/**
+ * Merged work grid — versioned static data is the BASE list, DB rows overlay
+ * it by slug (admin edits win), DB-only rows append in their natural order,
+ * and an unpublished DB row hides its static twin (admin's off-switch).
+ * This is what keeps new code-shipped projects (e.g. Tatari) visible on
+ * hosts whose persistent DB was seeded before they existed — Render never
+ * re-seeds and Vercel's SQLite is ephemeral, so DB-only listing would hide
+ * anything newer than the last seed.
+ */
 export async function getProjects(): Promise<Project[]> {
   try {
     const rows = await db.project.findMany({
-      where: { published: true },
       orderBy: [{ order: "asc" }, { createdAt: "asc" }],
     });
-    if (!rows.length) return fallbackProjects;
-    return rows.map(mapProject);
+    const bySlug = new Map(rows.map((r) => [r.slug, r]));
+    const consumed = new Set<string>();
+    const merged: Project[] = [];
+    for (const fp of fallbackProjects) {
+      const row = bySlug.get(fp.slug);
+      if (!row) {
+        merged.push(fp);
+        continue;
+      }
+      consumed.add(fp.slug);
+      if (row.published) merged.push(mapProject(row));
+    }
+    for (const row of rows) {
+      if (!consumed.has(row.slug) && row.published) merged.push(mapProject(row));
+    }
+    return merged.length ? merged : fallbackProjects;
   } catch {
     return fallbackProjects;
   }
@@ -197,11 +288,11 @@ export async function getProjectBySlug(
   slug: string
 ): Promise<(Project & { caseStudy: CaseStudyData }) | undefined> {
   try {
-    const row = await db.project.findFirst({
-      where: { slug, published: true },
-      orderBy: [{ order: "asc" }],
-    });
+    // No published filter: an explicit unpublish must HIDE the project,
+    // not resurrect the static twin underneath it.
+    const row = await db.project.findFirst({ where: { slug } });
     if (row) {
+      if (!row.published) return undefined;
       return {
         ...mapProject(row),
         caseStudy: {
@@ -215,7 +306,7 @@ export async function getProjectBySlug(
   }
   const fb = fallbackProjects.find((p) => p.slug === slug);
   return fb
-    ? { ...fb, caseStudy: { sections: [], stack: [] } }
+    ? { ...fb, caseStudy: FALLBACK_CASE_STUDIES[slug] ?? { sections: [], stack: [] } }
     : undefined;
 }
 
@@ -298,11 +389,9 @@ export async function getSiteSettings(): Promise<SiteSettings> {
 
 /** Footer trust chip: number of published case studies (never hardcoded). */
 export async function getShippedProjectCount(): Promise<number> {
-  try {
-    return await db.project.count({ where: { published: true } });
-  } catch {
-    return 0;
-  }
+  // Same merge rules as the grid, so a code-shipped project counts even
+  // when the persistent DB predates it.
+  return (await getProjects()).length;
 }
 
 export async function getTestimonials(): Promise<TestimonialData[]> {
